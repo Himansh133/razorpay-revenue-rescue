@@ -10,7 +10,7 @@ import {
 import { TOKENS } from '../tokens';
 import OfferTable from '../components/OfferTable';
 import Timeline from '../components/Timeline';
-import GeminiAgentPanel from '../components/GeminiAgentPanel';
+import AgentPanel from '../components/AgentPanel';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -187,7 +187,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
   if (loading) {
     return (
-      <div className="space-y-8 animate-pulse">
+      <div className="space-y-8 ">
         <div className="h-8 bg-neu-surface rounded w-1/4"></div>
         <div className={`p-10 ${TOKENS.radius.container} ${TOKENS.shadows.inset} h-96`}></div>
       </div>
@@ -204,7 +204,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           <ArrowLeft size={18} /> Back to Opportunities
         </button>
         <div className={`p-10 ${TOKENS.radius.container} ${TOKENS.shadows.inset} text-center space-y-4`}>
-          <div className="text-lg font-bold text-red-500 font-display">
+          <div className="text-lg font-semibold text-red-500 font-display">
             Unable to load recovery case details for invoice {invoiceId || 'N/A'}
           </div>
           <p className="text-xs text-neu-secondary">
@@ -229,47 +229,47 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           <ArrowLeft size={18} /> Back to Opportunities
         </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {isRecovered ? (
-            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-neu-surface text-[#38B2AC] font-bold text-xs font-display flex items-center gap-2`}>
-              <CheckCircle2 size={16} /> ₹{detail?.actual_recovered?.toLocaleString('en-IN') || bestOffer?.offer_amount?.toLocaleString('en-IN') || '0'} RECOVERED
+            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-neu-surface text-recovered font-semibold text-xs font-display flex items-center gap-2`}>
+              <CheckCircle2 size={16} /> ₹{detail?.actual_recovered?.toLocaleString('en-IN') || bestOffer?.offer_amount?.toLocaleString('en-IN') || '0'} Recovered
             </div>
           ) : (
-            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-neu-surface text-[#6C63FF] font-bold text-xs font-display flex items-center gap-2 animate-pulse`}>
-              <Clock size={16} /> AWAITING PAYMENT
+            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-neu-surface text-brand font-semibold text-xs font-display flex items-center gap-2 `}>
+              <Clock size={16} /> Awaiting payment
             </div>
           )}
         </div>
       </div>
 
-      <div className={`p-8 md:p-10 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} space-y-10 border border-neu transition-neumorphic`}>
+      <div className={`p-4 md:p-10 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} space-y-10 border border-neu transition-neumorphic`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-neu pb-8">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-extrabold font-display text-neu-primary tracking-tight">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-3xl font-semibold font-display text-neu-primary tracking-tight">
                 {detail?.customer_profile?.customer_id || detail?.customer_id || 'Customer'}
               </h1>
-              <span className={`px-3 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold font-display text-[#6C63FF]`}>
+              <span className={`px-3 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-semibold font-display text-brand`}>
                 Invoice: {detail?.invoice_id}
               </span>
             </div>
             <p className="text-xs text-neu-secondary mt-1 font-medium">
-              Risk Tier: <strong className="uppercase text-neu-primary">{detail?.recovery_score_breakdown?.tier || 'standard'}</strong>
+              Risk Tier: <strong className=" text-neu-primary">{detail?.recovery_score_breakdown?.tier || 'standard'}</strong>
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
             <div className={`p-4 ${TOKENS.radius.inner} ${TOKENS.shadows.insetSmall}`}>
-              <div className="text-[10px] uppercase font-bold text-neu-secondary font-display">Invoice</div>
-              <div className="text-base font-extrabold text-neu-primary font-display mt-0.5">{formatRupees(detail?.amount || 0)}</div>
+              <div className="text-xs font-semibold text-neu-secondary font-display">Invoice</div>
+              <div className="text-base font-semibold text-neu-primary font-display mt-0.5">{formatRupees(detail?.amount || 0)}</div>
             </div>
             <div className={`p-4 ${TOKENS.radius.inner} ${TOKENS.shadows.insetSmall}`}>
-              <div className="text-[10px] uppercase font-bold text-neu-secondary font-display">Overdue</div>
-              <div className="text-base font-extrabold text-red-500 font-display mt-0.5">{detail?.days_overdue || 0} Days</div>
+              <div className="text-xs font-semibold text-neu-secondary font-display">Overdue</div>
+              <div className="text-base font-semibold text-red-500 font-display mt-0.5">{detail?.days_overdue || 0} Days</div>
             </div>
             <div className={`p-4 ${TOKENS.radius.inner} ${TOKENS.shadows.insetSmall}`}>
-              <div className="text-[10px] uppercase font-bold text-neu-secondary font-display">Customer LTV</div>
-              <div className="text-base font-extrabold text-neu-primary font-display mt-0.5">{formatRupees(detail?.customer_profile?.ltv || 250000)}</div>
+              <div className="text-xs font-semibold text-neu-secondary font-display">Customer LTV</div>
+              <div className="text-base font-semibold text-neu-primary font-display mt-0.5">{formatRupees(detail?.customer_profile?.ltv || 250000)}</div>
             </div>
           </div>
         </div>
@@ -277,10 +277,10 @@ export default function RecoveryCase({ invoiceId, onBack }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.inset} space-y-4`}>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-neu-secondary font-display flex items-center gap-2">
-                <Lock size={16} className="text-[#6C63FF]" /> Merchant Floor Guardrail
+              <label className="text-xs font-semibold text-neu-secondary font-display flex items-center gap-2">
+                <Lock size={16} className="text-brand" /> Merchant Floor Guardrail
               </label>
-              <span className="text-sm font-extrabold font-mono text-[#6C63FF]">
+              <span className="text-sm font-semibold font-mono text-brand">
                 {formatRupees(merchantFloor)}
               </span>
             </div>
@@ -293,22 +293,23 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               onChange={handleFloorChange}
               onMouseUp={handleFloorCommit}
               onTouchEnd={handleFloorCommit}
-              className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neu-base accent-[#6C63FF]"
+              onKeyUp={handleFloorCommit}
+              className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-neu-base accent-brand"
             />
           </div>
 
           <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.extrudedSmall} bg-neu-surface flex flex-col justify-between`}>
             <div className="flex justify-between items-start">
-              <span className="text-xs font-bold uppercase tracking-wider text-neu-secondary font-display">
+              <span className="text-xs font-semibold text-neu-secondary font-display">
                 ML Predicted Acceptance
               </span>
-              <span className={`px-2.5 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold text-[#38B2AC] font-mono`}>
+              <span className={`px-2.5 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-semibold text-recovered font-mono`}>
                 {bestOffer ? `${Math.round(bestOffer.acceptance_probability * 100)}%` : '0%'}
               </span>
             </div>
             <div className="mt-4">
               <div className="text-xs font-medium text-neu-secondary">Expected Value Yield</div>
-              <div className="text-3xl font-extrabold font-display text-neu-primary mt-1">
+              <div className="text-3xl font-semibold font-display text-neu-primary mt-1">
                 {bestOffer ? formatRupees(bestOffer.expected_value) : '₹0'}
               </div>
             </div>
@@ -316,11 +317,11 @@ export default function RecoveryCase({ invoiceId, onBack }) {
         </div>
 
         <div className={`p-10 ${TOKENS.radius.container} ${TOKENS.shadows.insetDeep} text-center space-y-4 bg-neu-surface`}>
-          <span className="text-xs font-bold uppercase tracking-widest text-neu-secondary font-display block">
+          <span className="text-xs font-semibold tracking-widest text-neu-secondary font-display block">
             AI-Optimized Recovery Offer
           </span>
-          <div className="text-5xl md:text-7xl font-extrabold font-display text-[#6C63FF] tracking-tight">
-            {bestOffer ? formatRupees(bestOffer.offer_amount) : 'NO VALID OFFER'}
+          <div className="text-5xl md:text-7xl font-semibold font-display text-brand tracking-tight">
+            {bestOffer ? formatRupees(bestOffer.offer_amount) : 'No eligible offer'}
           </div>
           <p className="text-sm font-semibold text-neu-secondary">
             {bestOffer ? `${bestOffer.discount_pct}% Discount | ${bestOffer.days_to_payment}-Day Payment Terms` : 'All candidate offers fall below merchant floor.'}
@@ -329,13 +330,13 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           {/* Autonomous Outreach Action Area */}
           <div className="pt-4 space-y-6">
             <div className="flex justify-center items-center gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-neu-secondary font-display">Outreach Channels:</span>
+              <span className="text-xs font-semibold text-neu-secondary font-display">Outreach Channels:</span>
               <button
                 type="button"
                 onClick={() => toggleChannel('email')}
-                className={`px-3 py-1.5 ${TOKENS.radius.button} text-xs font-bold font-display flex items-center gap-1.5 transition-neumorphic ${
+                className={`px-3 py-1.5 ${TOKENS.radius.button} text-xs font-semibold font-display flex items-center gap-1.5 transition-neumorphic ${
                   selectedChannels.includes('email')
-                    ? `bg-[#6C63FF] text-white ${TOKENS.shadows.extrudedSmall}`
+                    ? `bg-brand text-on-brand ${TOKENS.shadows.extrudedSmall}`
                     : `bg-neu-surface text-neu-secondary ${TOKENS.shadows.insetSmall}`
                 }`}
               >
@@ -344,9 +345,9 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               <button
                 type="button"
                 onClick={() => toggleChannel('sms')}
-                className={`px-3 py-1.5 ${TOKENS.radius.button} text-xs font-bold font-display flex items-center gap-1.5 transition-neumorphic ${
+                className={`px-3 py-1.5 ${TOKENS.radius.button} text-xs font-semibold font-display flex items-center gap-1.5 transition-neumorphic ${
                   selectedChannels.includes('sms')
-                    ? `bg-[#6C63FF] text-white ${TOKENS.shadows.extrudedSmall}`
+                    ? `bg-brand text-on-brand ${TOKENS.shadows.extrudedSmall}`
                     : `bg-neu-surface text-neu-secondary ${TOKENS.shadows.insetSmall}`
                 }`}
               >
@@ -358,23 +359,23 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               <button
                 onClick={() => handleSendOutreach()}
                 disabled={outreachSending || !bestOffer}
-                className={`w-full sm:w-auto px-8 py-4 ${TOKENS.radius.button} bg-[#6C63FF] text-white font-bold text-base font-display ${TOKENS.shadows.extruded} hover:bg-[#8B84FF] transition-neumorphic hover:-translate-y-1 active:translate-y-0.5 flex items-center justify-center gap-3 disabled:opacity-50 ${TOKENS.focus}`}
+                className={`w-full sm:w-auto px-8 py-4 ${TOKENS.radius.button} bg-brand text-on-brand font-semibold text-base font-display ${TOKENS.shadows.extruded} hover:bg-brand-hover transition-neumorphic active:translate-y-0.5 flex items-center justify-center gap-3 disabled:opacity-50 ${TOKENS.focus}`}
               >
-                <Send size={20} /> {outreachSending ? 'DISPATCHING...' : 'DISPATCH OUTREACH (EMAIL + SMS)'}
+                <Send size={20} /> {outreachSending ? 'Sending…' : 'Send by email and SMS'}
               </button>
 
               <button
                 onClick={handleExecute}
                 disabled={executing || !bestOffer}
-                className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-neu-primary font-bold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 disabled:opacity-50 ${TOKENS.focus}`}
+                className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-neu-primary font-semibold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 disabled:opacity-50 ${TOKENS.focus}`}
               >
-                <ShieldCheck size={18} /> {executing ? 'CREATING LINK...' : 'CREATE LINK ONLY'}
+                <ShieldCheck size={18} /> {executing ? 'Creating link…' : 'Create link only'}
               </button>
 
               <button
                 onClick={handleSimulateWebhook}
                 disabled={webhookSimulating}
-                className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-[#38B2AC] font-bold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 ${TOKENS.focus}`}
+                className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-recovered font-semibold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 ${TOKENS.focus}`}
               >
                 <Zap size={18} /> {webhookSimulating ? 'Processing...' : 'Development Simulation'}
               </button>
@@ -384,29 +385,29 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           {/* Outreach Status Diagnostics */}
           {outreachResult && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-neu-surface text-left space-y-3 animate-fadeIn`}>
-              <div className="text-xs font-bold text-[#6C63FF] font-display flex items-center gap-2">
+              <div className="text-xs font-semibold text-brand font-display flex items-center gap-2">
                 <CheckCircle2 size={16} /> Autonomous Outreach Execution Summary:
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {Object.entries(outreachResult.channels || {}).map(([ch, details]) => (
                   <div key={ch} className={`p-3 ${TOKENS.radius.inner} ${TOKENS.shadows.insetSmall} space-y-1`}>
                     <div className="flex justify-between items-center">
-                      <span className="uppercase font-bold text-neu-primary flex items-center gap-1">
+                      <span className=" font-semibold text-neu-primary flex items-center gap-1">
                         {ch === 'email' ? <Mail size={12} /> : <MessageSquare size={12} />} {ch}
                       </span>
-                      <span className={`px-2 py-0.5 ${TOKENS.radius.pill} text-[10px] font-bold uppercase ${
+                      <span className={`px-2 py-0.5 ${TOKENS.radius.pill} text-xs font-semibold ${
                         details.status === 'sent' ? 'bg-emerald-500/10 text-emerald-500' :
-                        details.status === 'already_sent' ? 'bg-blue-500/10 text-blue-500' :
+                        details.status === 'already_sent' ? 'bg-brand/10 text-brand' :
                         details.status === 'unavailable' ? 'bg-amber-500/10 text-amber-500' : 'bg-red-500/10 text-red-500'
                       }`}>
                         {details.status}
                       </span>
                     </div>
                     {details.recipient && (
-                      <div className="text-[11px] text-neu-secondary truncate">To: {details.recipient}</div>
+                      <div className="text-xs text-neu-secondary truncate">To: {details.recipient}</div>
                     )}
                     {details.error && (
-                      <div className="text-[10px] text-amber-400 truncate">{details.error}</div>
+                      <div className="text-xs text-amber-400 truncate">{details.error}</div>
                     )}
                   </div>
                 ))}
@@ -416,7 +417,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
           {outreachError && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-red-950/20 text-left space-y-2 animate-fadeIn border border-red-500/30`}>
-              <div className="text-xs font-bold text-red-500 font-display flex items-center gap-2">
+              <div className="text-xs font-semibold text-red-500 font-display flex items-center gap-2">
                 <AlertTriangle size={16} /> Outreach Delivery Error:
               </div>
               <div className="font-mono text-xs text-red-400">
@@ -427,12 +428,12 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
           {executionResult && executionResult.payment_link_url && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-neu-surface text-left space-y-2 animate-fadeIn`}>
-              <div className="text-xs font-bold text-[#6C63FF] font-display flex items-center gap-2">
+              <div className="text-xs font-semibold text-brand font-display flex items-center gap-2">
                 <CheckCircle2 size={16} /> Razorpay Test Payment Link Active:
               </div>
-              <div className="flex items-center justify-between gap-4 font-mono text-xs text-neu-primary">
+              <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs text-neu-primary">
                 <span className="truncate">{executionResult.payment_link_url}</span>
-                <a href={executionResult.payment_link_url} target="_blank" rel="noreferrer" className="text-[#6C63FF] hover:underline font-bold flex items-center gap-1 shrink-0">
+                <a href={executionResult.payment_link_url} target="_blank" rel="noreferrer" className="text-brand hover:underline font-semibold flex items-center gap-1 shrink-0">
                   Open Link <ExternalLink size={14} />
                 </a>
               </div>
@@ -441,7 +442,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
           {executionError && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-red-950/20 text-left space-y-2 animate-fadeIn border border-red-500/30`}>
-              <div className="text-xs font-bold text-red-500 font-display flex items-center gap-2">
+              <div className="text-xs font-semibold text-red-500 font-display flex items-center gap-2">
                 <AlertTriangle size={16} /> Razorpay Payment Link Error:
               </div>
               <div className="font-mono text-xs text-red-400">
@@ -451,17 +452,18 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           )}
         </div>
 
-        {/* Gemini Revenue Rescue Agent Panel */}
-        <GeminiAgentPanel
+        {/* DeepSeek Revenue Rescue Agent Panel */}
+        <AgentPanel
+          key={detail.invoice_id}
+          merchantFloor={recommendation?.merchant_floor}
           invoiceId={detail?.invoice_id}
-          customerName={detail?.customer_profile?.customer_id}
           onRefresh={() => fetchAuditTrail(invoiceId)}
         />
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-base font-bold font-display text-neu-primary">
-              <ListOrdered size={20} className="text-[#6C63FF]" />
+            <div className="flex items-center gap-2 text-base font-semibold font-display text-neu-primary">
+              <ListOrdered size={20} className="text-brand" />
               <h3>Candidate Offer Matrix & Floor Filter</h3>
             </div>
           </div>
@@ -469,8 +471,8 @@ export default function RecoveryCase({ invoiceId, onBack }) {
         </div>
 
         <div className="space-y-4 pt-4 border-t border-neu">
-          <h3 className="text-base font-bold font-display text-neu-primary">
-            Compliance Audit Trail (SQLite)
+          <h3 className="text-base font-semibold font-display text-neu-primary">
+            Audit trail
           </h3>
           <Timeline auditTrail={auditTrail} />
         </div>

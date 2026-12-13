@@ -1,8 +1,10 @@
 import os
 import json
+import re
+import requests
 import pandas as pd
 from typing import Dict, Any, List, Optional
-from backend.config import GEMINI_API_KEY, ANTHROPIC_API_KEY
+from backend.config import GMI_MODEL, ANTHROPIC_API_KEY
 from backend.services.scoring import rank_invoices, classify_tier
 from backend.services.optimizer import optimize as optimize_offer
 from backend.ml.train import predict_acceptance
@@ -10,105 +12,8 @@ from backend.services.razorpay import create_payment_link
 from backend.services.outreach import send_recovery_email, send_recovery_sms
 from backend.db.database import log_event
 
-try:
-    from google import genai
-    from google.genai import types
-    HAS_GEMINI_SDK = True
-except ImportError:
-    HAS_GEMINI_SDK = False
-
 MAX_TOOL_ITERATIONS = 8
 
-# Tool declarations for Google Gemini GenAI SDK
-if HAS_GEMINI_SDK:
-    GEMINI_TOOLS = [types.Tool(function_declarations=[
-        types.FunctionDeclaration(
-            name="rank_invoices",
-            description="Rank overdue invoices by recoverability score. Use this when the user asks which invoices or customers should be prioritized.",
-            parameters=types.Schema(
-                type=types.Type.OBJECT,
-                properties={
-                    "min_tier": types.Schema(
-                        type=types.Type.STRING,
-                        description="Optional tier filter: high_priority, standard, low_priority, do_not_contact"
-                    )
-                }
-            )
-        ),
-        types.FunctionDeclaration(
-            name="get_customer_profile",
-            description="Retrieve customer invoice details, payment history metrics, LTV, and recoverability score breakdown. Use before analyzing specific invoice options.",
-            parameters=types.Schema(
-                type=types.Type.OBJECT,
-                properties={
-                    "invoice_id": types.Schema(
-                        type=types.Type.STRING,
-                        description="The invoice ID to retrieve details for (e.g. INV001184)"
-                    )
-                },
-                required=["invoice_id"]
-            )
-        ),
-        types.FunctionDeclaration(
-            name="optimize_offer",
-            description="Evaluate candidate recovery offers using the machine-learned acceptance model, expected-value calculation, and merchant floor. NEVER manually calculate or invent financial amounts or probabilities.",
-            parameters=types.Schema(
-                type=types.Type.OBJECT,
-                properties={
-                    "invoice_id": types.Schema(
-                        type=types.Type.STRING,
-                        description="The invoice ID to optimize recovery offers for"
-                    ),
-                    "merchant_floor": types.Schema(
-                        type=types.Type.NUMBER,
-                        description="Optional absolute minimum acceptable recovery amount in ₹. If omitted, uses standard default floor calculation."
-                    )
-                },
-                required=["invoice_id"]
-            )
-        ),
-        types.FunctionDeclaration(
-            name="create_payment_link",
-            description="Create a real Razorpay Test Mode payment link for a recommended recovery offer. Use ONLY when the user explicitly requests to create, generate, send, or execute a payment link. NEVER call this tool when the user is only asking for recommendations or analysis.",
-            parameters=types.Schema(
-                type=types.Type.OBJECT,
-                properties={
-                    "invoice_id": types.Schema(
-                        type=types.Type.STRING,
-                        description="The invoice ID to create payment link for"
-                    ),
-                    "offer_amount": types.Schema(
-                        type=types.Type.NUMBER,
-                        description="The offer amount in ₹ (must be >= merchant floor and match optimizer result)"
-                    )
-                },
-                required=["invoice_id", "offer_amount"]
-            )
-        ),
-        types.FunctionDeclaration(
-            name="send_recovery_message",
-            description="Dispatch customer recovery offer via Email and SMS. MUST be executed ONLY after create_payment_link has succeeded with a valid Razorpay payment link. NEVER calculate or invent contact details or URLs.",
-            parameters=types.Schema(
-                type=types.Type.OBJECT,
-                properties={
-                    "invoice_id": types.Schema(
-                        type=types.Type.STRING,
-                        description="The invoice ID to dispatch recovery outreach for"
-                    ),
-                    "channels": types.Schema(
-                        type=types.Type.ARRAY,
-                        items=types.Schema(type=types.Type.STRING),
-                        description="Optional list of channels: ['email', 'sms']. Defaults to both."
-                    )
-                },
-                required=["invoice_id"]
-            )
-        )
-    ])]
-else:
-    GEMINI_TOOLS = []
-
-# Tool declarations for Anthropic Tool Calling API
 AGENT_TOOLS = [
     {
         "name": "rank_invoices",
@@ -399,7 +304,7 @@ def execute_agent_tool(tool_name: str, tool_input: dict, invoices_df: pd.DataFra
 
         cust_name = cust_id
         cust_email = f"{cust_id.lower()}@example.com"
-        cust_phone = "+919876543210"
+        cust_phone = ""
 
         if customers_df is not None:
             m_cust = customers_df[customers_df["customer_id"] == cust_id]
@@ -452,7 +357,6 @@ def run_deterministic_fallback(
     invoices_df: pd.DataFrame,
     customers_df: pd.DataFrame,
     fallback_reason: str = "NO_API_KEY",
-    error_details: str = ""
 ) -> Dict[str, Any]:
     """
     Safe fallback mode when no LLM API KEY is available or LLM fails.
@@ -495,61 +399,33 @@ def run_deterministic_fallback(
 
     best = opt_res.get("best_offer")
     
-    # Intent detection for payment link creation and outreach
-    msg_lower = user_message.lower()
-    requests_execution = any(kw in msg_lower for kw in ["create", "generate", "send", "payment link", "pay link", "execute", "recover", "outreach", "email", "sms"])
-
-    if fallback_reason == "NO_API_KEY":
-        tag = "[Deterministic Fallback Mode (No LLM Key)]"
-    elif fallback_reason == "GEMINI_API_ERROR":
-        tag = f"[Deterministic Fallback Mode (Gemini API Error: {error_details or '503/Quota'})]"
-    elif fallback_reason == "ANTHROPIC_API_ERROR":
-        tag = f"[Deterministic Fallback Mode (Anthropic API Error: {error_details or 'Unavailable'})]"
-    else:
-        tag = "[Deterministic Fallback Mode]"
-
-    if best and requests_execution:
-        plink = execute_agent_tool("create_payment_link", {"invoice_id": target_inv, "offer_amount": best["offer_amount"]}, invoices_df, customers_df)
-        tool_calls_made.append({
-            "tool_name": "create_payment_link",
-            "input": {"invoice_id": target_inv, "offer_amount": best["offer_amount"]},
-            "result": plink
-        })
-
-        if plink.get("status") == "success":
-            outreach = execute_agent_tool("send_recovery_message", {"invoice_id": target_inv, "channels": ["email", "sms"]}, invoices_df, customers_df)
-            tool_calls_made.append({
-                "tool_name": "send_recovery_message",
-                "input": {"invoice_id": target_inv, "channels": ["email", "sms"]},
-                "result": outreach
-            })
-
-            narration = (
-                f"{tag}\n"
-                f"Analyzed invoice {target_inv} for customer {prof['customer_id']} (Original Amount: ₹{prof['invoice_amount']:,.2f}, Recovery Score: {prof['recovery_score']:.4f}).\n"
-                f"Evaluated {opt_res['candidates_evaluated']} candidate offers against merchant floor ₹{opt_res['merchant_floor']:,.2f}.\n"
-                f"Selected optimal offer: ₹{best['offer_amount']:,.2f} ({best['discount_pct']}% discount, {best['days_to_payment']}-day terms) "
-                f"with predicted acceptance probability {best['acceptance_probability']*100:.2f}% yielding Expected Value ₹{best['expected_value']:,.2f}.\n"
-                f"Created Razorpay Test Payment Link: {plink['payment_link_url']}\n"
-                f"Customer Outreach Dispatched: Email ({outreach.get('channels', {}).get('email', {}).get('status', 'unknown')}), SMS ({outreach.get('channels', {}).get('sms', {}).get('status', 'unknown')}). Invoice is now awaiting payment."
-            )
-        else:
-            narration = (
-                f"{tag}\n"
-                f"Analyzed invoice {target_inv} for customer {prof['customer_id']} (Original Amount: ₹{prof['invoice_amount']:,.2f}, Recovery Score: {prof['recovery_score']:.4f}).\n"
-                f"Evaluated {opt_res['candidates_evaluated']} candidate offers against merchant floor ₹{opt_res['merchant_floor']:,.2f}.\n"
-                f"Attempted to create Razorpay Payment Link for offer ₹{best['offer_amount']:,.2f}, but received error: {plink.get('error', 'Payment link creation failed')}.\n"
-                f"Customer outreach could not be sent because a Razorpay payment link could not be created."
-            )
-    elif best:
+    # Never replay actions after an API error or act on a guessed invoice.
+    command = re.fullmatch(
+        r"(create payment link|send offer via email \+ sms|send recovery offer to customer) "
+        r"for invoice (INV\w+)(?: via email and sms)?[.!]?", user_message.strip(), re.I,
+    )
+    tag = f"[Deterministic fallback ({fallback_reason})]"
+    if best:
         narration = (
             f"{tag}\n"
             f"Analyzed invoice {target_inv} for customer {prof['customer_id']} (Original Amount: ₹{prof['invoice_amount']:,.2f}, Recovery Score: {prof['recovery_score']:.4f}).\n"
             f"Evaluated {opt_res['candidates_evaluated']} candidate offers against merchant floor ₹{opt_res['merchant_floor']:,.2f}.\n"
             f"Recommended optimal offer: ₹{best['offer_amount']:,.2f} ({best['discount_pct']}% discount, {best['days_to_payment']}-day terms) "
             f"with predicted acceptance probability {best['acceptance_probability']*100:.2f}% yielding Expected Value ₹{best['expected_value']:,.2f}.\n"
-            f"(Payment link was not generated as execution was not requested)."
+            f"Fallback took no action. Check the audit trail before retrying any action."
         )
+        if fallback_reason == "NO_API_KEY" and command and command[2] == target_inv:
+            def execute(name, **args):
+                result = execute_agent_tool(name, args, invoices_df, customers_df)
+                tool_calls_made.append({"tool_name": name, "input": args, "result": result})
+                return result
+
+            link = execute("create_payment_link", invoice_id=target_inv, offer_amount=best["offer_amount"])
+            narration = f"{tag} {target_inv} · " + (link.get("payment_link_url") or link.get("error", "Link failed"))
+            if link.get("status") == "success" and command[1].lower().startswith("send"):
+                outreach = execute("send_recovery_message", invoice_id=target_inv, channels=["email", "sms"])
+                for channel, detail in outreach.get("channels", {}).items():
+                    narration += f" · {channel}: {detail.get('status', 'unknown')}"
     else:
         narration = f"{tag} Analyzed invoice {target_inv}. No valid offer satisfied the merchant floor constraint."
 
@@ -563,144 +439,126 @@ def run_deterministic_fallback(
     }
 
 
+SYSTEM_PROMPT = (
+    "You are the Revenue Rescue Negotiator Agent, an AI financial recovery assistant.\n"
+    "Answer the actual question in plain language. For greetings or questions about yourself, reply in at most two short sentences without invoking tools, listing features or giving invoice details.\n"
+    "Your objective is to help merchants investigate overdue invoices, analyze recoverability, optimize recovery offers, create payment links, and dispatch customer outreach.\n"
+    "REQUIRED TOOL CALLING WORKFLOW FOR RECOVERY & OUTREACH:\n"
+    "When a user asks to recover an invoice, create & send an offer, or run customer outreach, call tools in this exact order:\n"
+    "1. get_customer_profile(invoice_id=...)\n"
+    "2. optimize_offer(invoice_id=...)\n"
+    "3. create_payment_link(invoice_id=..., offer_amount=...)\n"
+    "4. send_recovery_message(invoice_id=..., channels=['email', 'sms'])\n\n"
+    "STRICT SAFETY & GUARDRAIL RULES:\n"
+    "1. NEVER call 'create_payment_link' or 'send_recovery_message' UNLESS the user explicitly requests to create, generate, send, or execute a recovery offer or outreach.\n"
+    "2. NEVER calculate or invent financial amounts, merchant floors, probabilities, customer emails, customer phone numbers, or Razorpay payment URLs yourself.\n"
+    "3. NEVER call 'send_recovery_message' if 'create_payment_link' failed or was not called.\n"
+    "4. Always present the returned calculations and outreach statuses accurately to the user."
+)
+
+DEEPSEEK_TOOLS = [
+    {"type": "function", "function": {
+        "name": tool["name"], "description": tool["description"],
+        "parameters": tool["input_schema"],
+    }} for tool in AGENT_TOOLS
+]
+
+
+class DeepSeekUnavailable(Exception):
+    """No usable reply. Do not replay any actions."""
+
+
+def ask_deepseek(user_message, invoices_df, customers_df, *, key, model, invoice_id=None,
+                 merchant_floor=None, conversation=None):
+    history = []
+    explain = invoice_id and user_message.strip().lower().rstrip(".?!") in {
+        "explain decision", "explain this offer", "explain the decision"
+    }
+    if explain:
+        args = {"invoice_id": invoice_id, "merchant_floor": merchant_floor}
+        decision = execute_agent_tool("optimize_offer", args, invoices_df, customers_df)
+        if "error" in decision:
+            raise DeepSeekUnavailable
+        history.append({"tool_name": "optimize_offer", "input": args, "result": decision})
+        prompt = (
+            "Explain the current dashboard offer to the merchant in 2–4 short sentences. "
+            "Use only the following verified decision, even if older messages differ. "
+            "Lead with the offer and terms, then explain how the minimum ruled out lower "
+            "offers and why this option has the highest expected value among eligible offers. "
+            "Describe acceptance as an estimate, never a guarantee. If no offer qualifies, "
+            "explain why instead. Use plain text, Indian rupees, no follow-up question. "
+            "Do not invent figures, infer customer motives, or perform actions.\n"
+            + json.dumps(decision, ensure_ascii=False)
+        )
+    else:
+        prompt = SYSTEM_PROMPT + (
+            "\nUse earlier messages for context only. Never repeat previous actions. "
+            "Only the current user message can request a new payment link or outreach."
+        )
+        if invoice_id:
+            prompt += f"\nThe dashboard currently displays invoice {invoice_id}. Use this context only when relevant."
+            if merchant_floor is not None:
+                prompt += f" Its current merchant minimum is ₹{merchant_floor}."
+    prompt += (
+        "\nExpected value equals the offered payment (already discounted) multiplied by "
+        "the estimated acceptance probability. No other deductions or fees apply. "
+        "Use the backend's expected value directly because displayed probabilities are rounded. "
+        "Use Indian digit grouping for rupees, e.g. ₹1,23,456. No Markdown formatting."
+    )
+    messages = [{"role": "system", "content": prompt}, *(conversation or []),
+                {"role": "user", "content": user_message}]
+    try:
+        for turn in range(1, MAX_TOOL_ITERATIONS + 1):
+            response = requests.post(
+                "https://api.gmi-serving.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={"model": model, **({} if explain else {"tools": DEEPSEEK_TOOLS}),
+                      "messages": messages.copy(), "thinking": {"type": "disabled"}},
+                timeout=(5, 45), allow_redirects=False,
+            )
+            response.raise_for_status()
+            message = response.json()["choices"][0]["message"]
+            if not message.get("tool_calls"):
+                if not message.get("content"):
+                    break
+                return {
+                    "status": "success", "provider": "deepseek", "model": model,
+                    "final_response": message["content"], "tool_calls_made": history,
+                    "turns_used": turn, "is_fallback": False,
+                }
+            if explain:
+                raise DeepSeekUnavailable
+            messages.append(message)
+            for call in message["tool_calls"]:
+                name = call["function"]["name"]
+                args = json.loads(call["function"]["arguments"])
+                if not isinstance(args, dict):
+                    raise ValueError("Expected tool arguments object")
+                if name == "optimize_offer" and args.get("invoice_id") == invoice_id and merchant_floor is not None:
+                    args.setdefault("merchant_floor", merchant_floor)
+                result = execute_agent_tool(name, args, invoices_df, customers_df)
+                history.append({"tool_name": name, "input": args, "result": result})
+                messages.append({"role": "tool", "tool_call_id": call["id"],
+                                 "content": json.dumps(result, default=str)})
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+        raise DeepSeekUnavailable from None
+    raise DeepSeekUnavailable
+
+
 def run_negotiator_agent(user_message: str, invoices_df: pd.DataFrame, customers_df: pd.DataFrame) -> Dict[str, Any]:
-    """
-    Real LLM Tool-Calling Negotiator Agent using Google Gemini API (gemini-3.7-flash) with fallback.
-    """
-    gemini_key = os.getenv("GEMINI_API_KEY") if os.getenv("GEMINI_API_KEY") is not None else GEMINI_API_KEY
-    anthropic_key = os.getenv("ANTHROPIC_API_KEY") if os.getenv("ANTHROPIC_API_KEY") is not None else ANTHROPIC_API_KEY
-
-    if not gemini_key and not anthropic_key:
-        print("[AGENT-BRAIN] No LLM API KEY found. Using safe deterministic fallback mode.")
-        return run_deterministic_fallback(user_message, invoices_df, customers_df)
-
-    if gemini_key:
-        if not HAS_GEMINI_SDK:
-            print("[AGENT-BRAIN] Gemini API key configured but google-genai SDK not installed. Using fallback.")
-            return run_deterministic_fallback(user_message, invoices_df, customers_df, fallback_reason="MISSING_GEMINI_SDK")
+    key = os.getenv("GMI_API_KEY", "").strip()
+    anthropic_key = os.getenv("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY)
+    if key:
         try:
-            client = genai.Client(api_key=gemini_key)
+            return ask_deepseek(user_message, invoices_df, customers_df, key=key,
+                                model=os.getenv("GMI_MODEL") or GMI_MODEL)
+        except DeepSeekUnavailable:
+            return run_deterministic_fallback(user_message, invoices_df, customers_df, "DEEPSEEK_API_ERROR")
 
-            system_instruction = (
-                "You are the Revenue Rescue Negotiator Agent, an AI financial recovery assistant.\n"
-                "Your objective is to help merchants investigate overdue invoices, analyze recoverability, optimize recovery offers, create payment links, and dispatch customer outreach.\n"
-                "REQUIRED TOOL CALLING WORKFLOW FOR RECOVERY & OUTREACH:\n"
-                "When a user asks to recover an invoice, create & send an offer, or run customer outreach, call tools in this exact order:\n"
-                "1. get_customer_profile(invoice_id=...)\n"
-                "2. optimize_offer(invoice_id=...)\n"
-                "3. create_payment_link(invoice_id=..., offer_amount=...)\n"
-                "4. send_recovery_message(invoice_id=..., channels=['email', 'sms'])\n\n"
-                "STRICT SAFETY & GUARDRAIL RULES:\n"
-                "1. NEVER call 'create_payment_link' or 'send_recovery_message' UNLESS the user explicitly requests to create, generate, send, or execute a recovery offer or outreach.\n"
-                "2. NEVER calculate or invent financial amounts, merchant floors, probabilities, customer emails, customer phone numbers, or Razorpay payment URLs yourself.\n"
-                "3. NEVER call 'send_recovery_message' if 'create_payment_link' failed or was not called.\n"
-                "4. Always present the returned calculations and outreach statuses accurately to the user."
-            )
-
-            config = types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                tools=GEMINI_TOOLS,
-                temperature=0.0
-            )
-
-            contents = [
-                types.Content(
-                    role="user",
-                    parts=[types.Part.from_text(text=user_message)]
-                )
-            ]
-
-            tool_calls_made = []
-            turns = 0
-
-            while turns < MAX_TOOL_ITERATIONS:
-                turns += 1
-                response = client.models.generate_content(
-                    model="gemini-3.7-flash",
-                    contents=contents,
-                    config=config
-                )
-
-                function_calls = response.function_calls
-
-                if function_calls:
-                    if response.candidates and response.candidates[0].content:
-                        contents.append(response.candidates[0].content)
-
-                    func_response_parts = []
-                    for call in function_calls:
-                        tool_name = call.name
-                        tool_args = dict(call.args) if call.args else {}
-
-                        tool_res = execute_agent_tool(tool_name, tool_args, invoices_df, customers_df)
-
-                        tool_calls_made.append({
-                            "tool_name": tool_name,
-                            "input": tool_args,
-                            "result": tool_res
-                        })
-
-                        func_response_parts.append(
-                            types.Part.from_function_response(
-                                name=tool_name,
-                                response=tool_res
-                            )
-                        )
-
-                    contents.append(
-                        types.Content(
-                            role="user",
-                            parts=func_response_parts
-                        )
-                    )
-                else:
-                    final_text = response.text or ""
-                    return {
-                        "status": "success",
-                        "provider": "gemini",
-                        "model": "gemini-3.7-flash",
-                        "final_response": final_text,
-                        "tool_calls_made": tool_calls_made,
-                        "turns_used": turns,
-                        "is_fallback": False
-                    }
-
-            return run_deterministic_fallback(user_message, invoices_df, customers_df, fallback_reason="GEMINI_API_ERROR")
-
-        except Exception as err:
-            print(f"[AGENT-BRAIN] Gemini LLM execution error: {err}. Falling back to deterministic mode.")
-            err_msg = str(err)
-            if "401" in err_msg or "UNAUTHENTICATED" in err_msg or "ACCESS_TOKEN" in err_msg or "Invalid key" in err_msg:
-                short_err = "401/Invalid Key"
-            elif "503" in err_msg or "UNAVAILABLE" in err_msg:
-                short_err = "503/High Demand"
-            elif "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
-                short_err = "Quota/Rate Limit"
-            else:
-                short_err = "API Error"
-            return run_deterministic_fallback(user_message, invoices_df, customers_df, fallback_reason="GEMINI_API_ERROR", error_details=short_err)
-
-    elif anthropic_key:
+    if anthropic_key:
         try:
             import anthropic
             client = anthropic.Anthropic(api_key=anthropic_key)
-
-            system_prompt = (
-                "You are the Revenue Rescue Negotiator Agent, an AI financial recovery assistant.\n"
-                "Your objective is to help merchants investigate overdue invoices, analyze recoverability, optimize recovery offers, create payment links, and dispatch customer outreach.\n"
-                "REQUIRED TOOL CALLING WORKFLOW FOR RECOVERY & OUTREACH:\n"
-                "When a user asks to recover an invoice, create & send an offer, or run customer outreach, call tools in this exact order:\n"
-                "1. get_customer_profile(invoice_id=...)\n"
-                "2. optimize_offer(invoice_id=...)\n"
-                "3. create_payment_link(invoice_id=..., offer_amount=...)\n"
-                "4. send_recovery_message(invoice_id=..., channels=['email', 'sms'])\n\n"
-                "STRICT SAFETY & GUARDRAIL RULES:\n"
-                "1. NEVER call 'create_payment_link' or 'send_recovery_message' UNLESS the user explicitly requests to create, generate, send, or execute a recovery offer or outreach.\n"
-                "2. NEVER calculate or invent financial amounts, merchant floors, probabilities, customer emails, customer phone numbers, or Razorpay payment URLs yourself.\n"
-                "3. NEVER call 'send_recovery_message' if 'create_payment_link' failed or was not called.\n"
-                "4. Always present the returned calculations and outreach statuses accurately to the user."
-            )
-
             messages = [{"role": "user", "content": user_message}]
             tool_calls_made = []
             turns = 0
@@ -710,7 +568,7 @@ def run_negotiator_agent(user_message: str, invoices_df: pd.DataFrame, customers
                 response = client.messages.create(
                     model="claude-3-5-sonnet-20241022",
                     max_tokens=1024,
-                    system=system_prompt,
+                    system=SYSTEM_PROMPT,
                     tools=AGENT_TOOLS,
                     messages=messages
                 )
@@ -760,11 +618,11 @@ def run_negotiator_agent(user_message: str, invoices_df: pd.DataFrame, customers
                 else:
                     break
 
-            return run_deterministic_fallback(user_message, invoices_df, customers_df)
+            return run_deterministic_fallback(user_message, invoices_df, customers_df, "ANTHROPIC_API_ERROR")
 
         except Exception as err:
             print(f"[AGENT-BRAIN] Anthropic LLM execution error: {err}. Falling back to deterministic mode.")
-            return run_deterministic_fallback(user_message, invoices_df, customers_df)
+            return run_deterministic_fallback(user_message, invoices_df, customers_df, "ANTHROPIC_API_ERROR")
 
     else:
         return run_deterministic_fallback(user_message, invoices_df, customers_df)

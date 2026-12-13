@@ -99,18 +99,18 @@ export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) 
       {/* AI Investigation Scan Sequence */}
       <div className={`p-8 md:p-10 ${TOKENS.radius.container} bg-[#E0E5EC] ${TOKENS.shadows.extruded} space-y-6`}>
         <div className="flex items-center gap-3">
-          <div className={`p-3 rounded-2xl ${TOKENS.shadows.inset} text-[#6C63FF]`}>
+          <div className={`p-3 rounded-2xl ${TOKENS.shadows.inset} text-brand`}>
             <Bot size={28} className="animate-pulse" />
           </div>
           <div>
-            <h2 className="text-xl font-bold font-display text-[#3D4852] tracking-tight">🤖 AI INVESTIGATION</h2>
+            <h2 className="text-xl font-bold font-display text-[#3D4852] tracking-tight">AI investigation</h2>
             <p className="text-xs text-[#6B7280]">Real-time payment ecosystem anomaly & recovery analysis</p>
           </div>
         </div>
 
         <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.inset} space-y-4 font-mono text-sm`}>
-          <div className="text-[#6C63FF] font-semibold flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#6C63FF] animate-ping"></span>
+          <div className="text-brand font-semibold flex items-center gap-2">
+            <span className="inline-block w-2 h-2 rounded-full bg-brand animate-ping"></span>
             Scanning 31,824 transactions across UPI, NetBanking & B2B channels...
           </div>
 
@@ -127,7 +127,7 @@ export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) 
                   }`}
                 >
                   {isDone ? (
-                    <CheckCircle2 size={18} className="text-[#38B2AC]" />
+                    <CheckCircle2 size={18} className="text-recovered" />
                   ) : (
                     <span className="w-4 h-4 rounded-full border-2 border-[#6B7280] inline-block animate-pulse"></span>
                   )}
@@ -149,12 +149,12 @@ export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) 
                 </h3>
                 <p className="text-sm text-[#6B7280] mt-1">
                   Estimated revenue at risk: <strong className="text-[#3D4852]">{formatRupees(summary?.total_revenue_at_risk)}</strong> |
-                  Potentially recoverable: <strong className="text-[#38B2AC]">{formatRupees(summary?.total_recoverable)}</strong>
+                  Potentially recoverable: <strong className="text-recovered">{formatRupees(summary?.total_recoverable)}</strong>
                 </p>
               </div>
               <button
                 onClick={onNavigateOpportunities}
-                className={`px-6 py-3 ${TOKENS.radius.button} bg-[#6C63FF] text-white font-semibold font-display ${TOKENS.shadows.extrudedSmall} hover:bg-[#8B84FF] transition-neumorphic hover:-translate-y-0.5 active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-2 ${TOKENS.focus}`}
+                className={`px-6 py-3 ${TOKENS.radius.button} bg-brand text-on-brand font-semibold font-display ${TOKENS.shadows.extrudedSmall} hover:bg-brand-hover transition-neumorphic hover:-translate-y-0.5 active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-2 ${TOKENS.focus}`}
               >
                 Review Opportunities <ArrowRight size={18} />
               </button>

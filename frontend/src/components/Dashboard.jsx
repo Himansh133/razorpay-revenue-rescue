@@ -1,208 +1,110 @@
-import React, { useEffect, useState } from 'react';
-import { getDashboardSummary, getOpportunities } from '../api';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
+import { getDashboardSummary, getInvoices } from '../api';
 import { TOKENS } from '../tokens';
-import { Bot, CheckCircle2, TrendingUp, AlertTriangle, ShieldCheck, ArrowRight } from 'lucide-react';
+
+const currency = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+});
 
 export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) {
   const [summary, setSummary] = useState(null);
-  const [opps, setOpps] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // Staggered checklist reveal animation state
-  const [scanStep, setScanStep] = useState(0);
+  const [invoices, setInvoices] = useState(null);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [sumRes, oppRes] = await Promise.all([
-          getDashboardSummary(),
-          getOpportunities(3)
-        ]);
-        setSummary(sumRes);
-        setOpps(oppRes);
-      } catch (err) {
-        console.error("Dashboard fetch error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
+    let active = true;
+    getDashboardSummary().then(data => {
+      if (active) setSummary(data);
+    }).catch(() => { if (active) setSummary(false); });
+    getInvoices().then(data => {
+      if (active) setInvoices(data.invoices.filter(row => row.tier !== 'do_not_contact').slice(0, 5));
+    }).catch(() => { if (active) setInvoices(false); });
+    return () => { active = false; };
   }, []);
 
-  // Staggered animation pacing for AI Investigation sequence
-  useEffect(() => {
-    if (!loading) {
-      const timer1 = setTimeout(() => setScanStep(1), 300);
-      const timer2 = setTimeout(() => setScanStep(2), 800);
-      const timer3 = setTimeout(() => setScanStep(3), 1300);
-      const timer4 = setTimeout(() => setScanStep(4), 1800);
-      const timer5 = setTimeout(() => setScanStep(5), 2300);
-      return () => {
-        clearTimeout(timer1);
-        clearTimeout(timer2);
-        clearTimeout(timer3);
-        clearTimeout(timer4);
-        clearTimeout(timer5);
-      };
-    }
-  }, [loading]);
-
-  const formatRupees = (val) => {
-    if (!val && val !== 0) return '₹0';
-    if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)}Cr`;
-    if (val >= 100000) return `₹${(val / 100000).toFixed(2)}L`;
-    return `₹${val.toLocaleString('en-IN')}`;
-  };
-
-  const checklistItems = [
-    "Checking customer cohorts",
-    "Checking payment behavior",
-    "Checking geographic patterns",
-    "Checking checkout behavior"
+  const metrics = summary && [
+    ['Revenue at risk', summary.total_revenue_at_risk, 'Overdue balances and checkout losses'],
+    ['Estimated recovery', summary.total_recoverable, 'Based on 78% of overdue balances'],
+    ['Recovered', summary.total_actually_recovered, 'Confirmed payments'],
   ];
 
-  if (loading) {
-    return (
-      <div className="space-y-8 animate-pulse">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className={`p-8 ${TOKENS.radius.container} ${TOKENS.shadows.inset} h-40 flex flex-col justify-between`}>
-              <div className="h-4 bg-neu-surface rounded w-1/2"></div>
-              <div className="h-8 bg-neu-surface rounded w-3/4"></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-10">
-      {/* 3 Metric Cards Side-by-Side */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Revenue at Risk */}
-        <div className={`p-8 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} transition-neumorphic hover:-translate-y-1 hover:${TOKENS.shadows.extrudedHover} flex flex-col justify-between border border-neu`}>
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-semibold tracking-wide text-neu-secondary uppercase font-display">Revenue at Risk</span>
-            <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} text-[#6C63FF]`}>
-              <AlertTriangle size={22} />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl lg:text-4xl font-extrabold font-display text-neu-primary tracking-tight">
-              {formatRupees(summary?.total_revenue_at_risk)}
-            </div>
-            <p className="text-xs text-neu-secondary mt-2 font-medium">
-              Overdue Invoices + Stat Leaks ({summary?.overdue_invoices_count || 0} invoices)
-            </p>
-          </div>
-        </div>
-
-        {/* Card 2: Recoverable */}
-        <div className={`p-8 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} transition-neumorphic hover:-translate-y-1 hover:${TOKENS.shadows.extrudedHover} flex flex-col justify-between border border-neu`}>
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-semibold tracking-wide text-neu-secondary uppercase font-display">Recoverable</span>
-            <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} text-[#6C63FF]`}>
-              <TrendingUp size={22} />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl lg:text-4xl font-extrabold font-display text-neu-primary tracking-tight">
-              {formatRupees(summary?.total_recoverable)}
-            </div>
-            <p className="text-xs text-neu-secondary mt-2 font-medium">
-              High & Standard Priority expected yield
-            </p>
-          </div>
-        </div>
-
-        {/* Card 3: Recovered */}
-        <div className={`p-8 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} transition-neumorphic hover:-translate-y-1 hover:${TOKENS.shadows.extrudedHover} flex flex-col justify-between border border-neu`}>
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-semibold tracking-wide text-neu-secondary uppercase font-display">Recovered</span>
-            <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} text-[#38B2AC]`}>
-              <ShieldCheck size={22} />
-            </div>
-          </div>
-          <div>
-            <div className="text-3xl lg:text-4xl font-extrabold font-display text-[#38B2AC] tracking-tight">
-              {formatRupees(summary?.total_actually_recovered)}
-            </div>
-            <p className="text-xs text-[#38B2AC] mt-2 font-medium flex items-center gap-1">
-              <CheckCircle2 size={14} /> Confirmed Webhook Settlement
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* AI Investigation Scan Sequence */}
-      <div className={`p-8 md:p-10 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} space-y-6 border border-neu transition-neumorphic`}>
-        <div className="flex items-center gap-3">
-          <div className={`p-3 rounded-2xl ${TOKENS.shadows.inset} text-[#6C63FF]`}>
-            <Bot size={28} className="animate-pulse" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold font-display text-neu-primary tracking-tight">🤖 AI INVESTIGATION</h2>
-            <p className="text-xs text-neu-secondary">Real-time payment ecosystem anomaly & recovery analysis</p>
-          </div>
-        </div>
-
-        {/* Staggered Checklist Container */}
-        <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.inset} space-y-4 font-mono text-sm`}>
-          <div className="text-[#6C63FF] font-semibold flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#6C63FF] animate-ping"></span>
-            Scanning 31,824 transactions across UPI, NetBanking & B2B channels...
-          </div>
-
-          <div className="space-y-2 pt-2">
-            {checklistItems.map((item, idx) => {
-              const isDone = scanStep > idx + 1;
-              const isCurrent = scanStep === idx + 1;
-
-              return (
-                <div
-                  key={idx}
-                  className={`flex items-center gap-3 transition-all duration-300 ${
-                    isDone ? 'opacity-100 translate-x-0' : isCurrent ? 'opacity-90 translate-x-1' : 'opacity-40'
-                  }`}
-                >
-                  {isDone ? (
-                    <CheckCircle2 size={18} className="text-[#38B2AC]" />
-                  ) : (
-                    <span className="w-4 h-4 rounded-full border-2 border-[#6B7280] inline-block animate-pulse"></span>
-                  )}
-                  <span className={isDone ? 'text-neu-primary font-medium' : 'text-neu-secondary'}>
-                    {item}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Scan Results Reveal */}
-        {scanStep >= 5 && (
-          <div className="pt-2 animate-fadeIn space-y-4">
-            <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.extrudedSmall} bg-neu-surface flex flex-col md:flex-row md:items-center justify-between gap-4 border border-neu`}>
-              <div>
-                <h3 className="text-lg font-bold font-display text-neu-primary">
-                  {summary?.leaks_detected_count || opps?.total_leaks || 2} revenue opportunities found.
-                </h3>
-                <p className="text-sm text-neu-secondary mt-1">
-                  Estimated revenue at risk: <strong className="text-neu-primary">{formatRupees(summary?.total_revenue_at_risk)}</strong> |
-                  Potentially recoverable: <strong className="text-[#38B2AC]">{formatRupees(summary?.total_recoverable)}</strong>
-                </p>
+    <div className="space-y-8 tabular-nums">
+      <section>
+        <h2 className="text-4xl font-medium tracking-tight mb-5" style={{fontFamily: '"Source Serif 4", Georgia, serif'}}>Recovery overview</h2>
+        {metrics ? (
+          <dl className="grid md:grid-cols-3 rounded-2xl border border-neu bg-neu-surface">
+            {metrics.map(([label, value, note]) => (
+              <div key={label} className="p-5 lg:p-7 border-neu border-b md:border-b-0 md:border-r last:border-0">
+                <dt className="text-sm text-neu-secondary">{label}</dt>
+                <dd className="text-2xl lg:text-3xl xl:text-4xl tracking-tight font-medium my-2">{currency.format(value)}</dd>
+                <dd className="text-sm text-neu-secondary">{note}</dd>
               </div>
-              <button
-                onClick={onNavigateOpportunities}
-                className={`px-6 py-3 ${TOKENS.radius.button} bg-[#6C63FF] text-white font-semibold font-display ${TOKENS.shadows.extrudedSmall} hover:bg-[#8B84FF] transition-neumorphic hover:-translate-y-0.5 active:translate-y-0.5 flex items-center justify-center gap-2 ${TOKENS.focus}`}
-              >
-                Review Opportunities <ArrowRight size={18} />
-              </button>
-            </div>
+            ))}
+          </dl>
+        ) : <p role="status">{summary === null ? 'Loading balances…' : 'Could not load balances. Refresh to try again.'}</p>}
+      </section>
+
+      <section className="bg-neu-surface border border-neu rounded-2xl">
+        <div className="flex flex-wrap justify-between items-center gap-4 p-5 md:p-6">
+          <div>
+            <h2 className="text-xl font-semibold">Invoices to review</h2>
+            <p className="text-sm text-neu-secondary mt-1">
+              {summary && summary.overdue_invoices_count.toLocaleString('en-IN') + ' overdue invoices · '}
+              Highest recovery scores first
+            </p>
           </div>
+          <button onClick={onNavigateOpportunities} className={`flex items-center gap-2 px-4 py-3 rounded-lg bg-brand text-on-brand hover:bg-brand-hover text-sm font-medium ${TOKENS.focus}`}>
+            Review opportunities <ArrowRight size={16}/>
+          </button>
+        </div>
+        {invoices?.length ? (
+          <table className="w-full text-sm text-right">
+            <thead className="bg-neu-base text-neu-secondary">
+              <tr>
+                <th className="font-medium text-left pl-4 md:pl-6 py-3">Invoice</th>
+                <th className="hidden sm:table-cell font-medium text-left">Customer</th>
+                <th className="font-medium">Overdue</th>
+                <th className="hidden sm:table-cell font-medium">Recovery score</th>
+                <th className="font-medium">Balance</th>
+                <th aria-label="Open invoice" className="w-8 md:w-16"/>
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.map(row => {
+                const score = Math.round(row.recovery_score * 100);
+                return (
+                  <tr key={row.invoice_id} className="relative border-t border-neu hover:bg-neu-base focus-within:bg-neu-base">
+                    <td className="pl-4 md:pl-6 py-4 text-left">
+                      <button onClick={() => onSelectInvoice(row.invoice_id)} className="cursor-pointer font-mono text-brand after:absolute after:inset-0 focus-visible:underline">
+                        {row.invoice_id}
+                      </button>
+                    </td>
+                    <td className="hidden sm:table-cell text-left text-neu-secondary">{row.customer_id}</td>
+                    <td>{row.days_overdue} days</td>
+                    <td className="hidden sm:table-cell">
+                      <div className="flex items-center justify-end gap-3">
+                        <div className="w-20 lg:w-32 h-1.5 rounded bg-neu-base overflow-hidden" aria-hidden="true">
+                          <div className="h-full bg-brand" style={{width: score + '%'}}/>
+                        </div>
+                        <span className="w-10">{score}%</span>
+                      </div>
+                    </td>
+                    <td className="font-medium">{currency.format(row.amount)}</td>
+                    <td><ChevronRight size={16} className="mx-auto text-neu-secondary"/></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p role="status" className="px-6 pb-6">{invoices === null ? 'Loading invoices…' : invoices === false ? 'Could not load invoices. Refresh to try again.' : 'No eligible invoices to review'}</p>
         )}
-      </div>
+        {summary && <p className="text-sm text-neu-secondary p-5 md:px-6 border-t border-neu">
+          {summary.leaks_detected_count === 0 ? 'No checkout issues detected' :
+            `${summary.leaks_detected_count} checkout ${summary.leaks_detected_count === 1 ? 'issue' : 'issues'} detected`}
+        </p>}
+      </section>
     </div>
   );
 }

@@ -1,10 +1,10 @@
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 class HealthResponse(BaseModel):
     status: str
     version: str = "1.0.0"
-    gemini_configured: bool = False
+    deepseek_configured: bool = False
     email_configured: bool = False
     sms_configured: bool = False
     active_provider: str = "fallback"
@@ -130,8 +130,16 @@ class WebhookResponse(BaseModel):
     invoice_id: Optional[str] = None
     actual_recovered: float = 0.0
 
-class AgentAskRequest(BaseModel):
-    message: str
+class ChatTurn(BaseModel, extra="forbid"):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AgentAskRequest(BaseModel, extra="forbid"):
+    conversation: List[ChatTurn] = Field(default_factory=list, max_length=8)
+    merchant_floor: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    message: str = Field(min_length=1)
+    invoice_id: Optional[str] = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,64}$")
 
 class AgentAskResponse(BaseModel):
     status: str

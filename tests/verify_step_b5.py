@@ -1,17 +1,17 @@
 import os
 import pandas as pd
-from backend.config import GEMINI_API_KEY, ANTHROPIC_API_KEY
+from backend.config import GMI_API_KEY, ANTHROPIC_API_KEY
 from backend.agents.negotiator import run_negotiator_agent, execute_agent_tool
 
 def run_b5_verification():
     inv_df = pd.read_csv("revenue-rescue/data/invoices.csv")
     cust_df = pd.read_csv("revenue-rescue/data/customers.csv")
 
-    gemini_key = GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+    deepseek_key = GMI_API_KEY or os.getenv("GMI_API_KEY", "")
 
     print("==========================================================")
-    print("STEP C — VERIFY & HARDEN REAL GEMINI LLM AGENT (gemini-3.7-flash)")
-    print(f"GEMINI_API_KEY present: {bool(gemini_key)}")
+    print("STEP C — VERIFY & HARDEN REAL DEEPSEEK LLM AGENT (deepseek-ai/DeepSeek-V4.1-Flash)")
+    print(f"GMI_API_KEY present: {bool(deepseek_key)}")
     print("==========================================================")
 
     # ----------------------------------------------------
@@ -80,7 +80,7 @@ def run_b5_verification():
     # TEST 5: Deterministic Fallback Mode (No API Key)
     # ----------------------------------------------------
     print("\n--- TEST 5: Deterministic Fallback Mode (Simulated No API Key) ---")
-    os.environ["GEMINI_API_KEY"] = ""
+    os.environ["GMI_API_KEY"] = ""
     os.environ["ANTHROPIC_API_KEY"] = ""
     res_fb = run_negotiator_agent("What is the best offer for INV001184?", inv_df, cust_df)
     tools_fb = [t["tool_name"] for t in res_fb["tool_calls_made"]]
@@ -91,8 +91,8 @@ def run_b5_verification():
     assert "create_payment_link" not in tools_fb
     print("✓ Test 5 Passed: Fallback mode executed cleanly with is_fallback=True.")
 
-    if gemini_key:
-        os.environ["GEMINI_API_KEY"] = gemini_key
+    if deepseek_key:
+        os.environ["GMI_API_KEY"] = deepseek_key
 
     print("\n==========================================================")
     print("ALL STEP B.5 VERIFICATION TESTS PASSED SUCCESSFULLY! 🚀")

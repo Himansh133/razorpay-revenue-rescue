@@ -28,3 +28,7 @@ output/*.db
 
 # macOS files
 .DS_Store
+
+# Local Cloudflare Worker state
+.wrangler/
+.dev.vars*

@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Target,
   FileSearch,
-  Shield,
   CheckCircle2,
   AlertCircle,
   Sun,
@@ -18,7 +17,7 @@ import {
 export default function App() {
   const [currentView, setCurrentView] = useState('dashboard'); // 'dashboard' | 'opportunities' | 'recovery_case'
   const [selectedInvoiceId, setSelectedInvoiceId] = useState('INV001184');
-  const [apiConnected, setApiConnected] = useState(false);
+  const [apiConnected, setApiConnected] = useState(null);
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'light';
   });
@@ -32,9 +31,7 @@ export default function App() {
     async function checkBackend() {
       try {
         const res = await getHealth();
-        if (res && res.status === 'ok') {
-          setApiConnected(true);
-        }
+        setApiConnected(res?.status === 'ok');
       } catch (err) {
         console.error("Backend health check failed:", err);
         setApiConnected(false);
@@ -48,31 +45,30 @@ export default function App() {
   };
 
   const handleSelectInvoice = (invId) => {
+    window.scrollTo(0, 0);
     setSelectedInvoiceId(invId);
     setCurrentView('recovery_case');
   };
 
   return (
-    <div className="min-h-screen bg-neu-base text-neu-primary font-sans antialiased p-4 md:p-8 lg:p-12 selection:bg-[#6C63FF] selection:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-neu-base text-neu-primary font-sans antialiased p-4 md:p-8 selection:bg-brand selection:text-on-brand transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* TOP HEADER NAVIGATION */}
-        <header className={`p-6 md:p-8 ${TOKENS.radius.container} bg-neu-surface ${TOKENS.shadows.extruded} flex flex-col md:flex-row md:items-center justify-between gap-6 transition-neumorphic`}>
+        <header className={`pb-5 border-b border-neu flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-neumorphic`}>
           <div className="flex items-center gap-4">
-            <div className={`p-4 rounded-2xl ${TOKENS.shadows.inset} text-[#6C63FF]`}>
-              <Shield size={32} />
-            </div>
+            <a href="/" aria-label="Revenue Rescue home"><img src="/favicon.svg" width="44" alt=""/></a>
             <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-xl md:text-2xl font-extrabold font-display text-neu-primary tracking-tight">
-                  REVENUE RECOVERY ENGINE
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-xl font-semibold font-display text-neu-primary tracking-tight">
+                  Revenue Rescue
                 </h1>
-                <span className={`px-3 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-[10px] font-extrabold font-display ${apiConnected ? 'text-[#38B2AC]' : 'text-red-500'} flex items-center gap-1.5`}>
-                  {apiConnected ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
-                  {apiConnected ? 'API ONLINE' : 'API DISCONNECTED'}
-                </span>
+                {apiConnected !== null && <span className={`text-xs font-medium font-display ${apiConnected ? 'text-recovered' : 'text-red-500'} flex items-center gap-1`}>
+                  {apiConnected ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                  {apiConnected ? 'Connected' : 'Disconnected'}
+                </span>}
               </div>
               <p className="text-xs text-neu-secondary font-medium mt-0.5">
-                Explainable ML Offer Negotiation & Automated Financial Recovery
+                Merchant dashboard
               </p>
             </div>
           </div>
@@ -83,28 +79,28 @@ export default function App() {
               onClick={toggleTheme}
               aria-label="Toggle Theme"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className={`p-3 ${TOKENS.radius.button} bg-neu-surface ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} text-neu-primary font-bold transition-neumorphic flex items-center gap-2 ${TOKENS.focus}`}
+              className={`p-3 ${TOKENS.radius.button} bg-neu-surface ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} text-neu-primary font-medium transition-neumorphic flex items-center gap-2 ${TOKENS.focus}`}
             >
               {theme === 'dark' ? (
                 <>
-                  <Sun size={18} className="text-amber-400" />
-                  <span className="text-xs font-display hidden sm:inline">LIGHT</span>
+                  <Sun size={16} className="text-neu-secondary" />
+                  <span className="text-xs font-display hidden sm:inline">Light</span>
                 </>
               ) : (
                 <>
-                  <Moon size={18} className="text-[#6C63FF]" />
-                  <span className="text-xs font-display hidden sm:inline">DARK</span>
+                  <Moon size={16} className="text-brand" />
+                  <span className="text-xs font-display hidden sm:inline">Dark</span>
                 </>
               )}
             </button>
 
             {/* Navigation Buttons */}
-            <nav className={`p-1.5 ${TOKENS.radius.button} ${TOKENS.shadows.insetSmall} bg-neu-surface flex gap-2`}>
+            <nav className={`p-1 ${TOKENS.radius.button} ${TOKENS.shadows.insetSmall} bg-neu-surface flex flex-wrap gap-2`}>
               <button
                 onClick={() => setCurrentView('dashboard')}
-                className={`px-5 py-2.5 text-xs font-bold font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 ${
+                className={`px-2 sm:px-5 py-2 text-sm font-medium font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 ${
                   currentView === 'dashboard'
-                    ? `bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-[#6C63FF]`
+                    ? `bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-brand`
                     : 'text-neu-secondary hover:text-neu-primary'
                 } ${TOKENS.focus}`}
               >
@@ -113,9 +109,9 @@ export default function App() {
 
               <button
                 onClick={() => setCurrentView('opportunities')}
-                className={`px-5 py-2.5 text-xs font-bold font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 ${
+                className={`px-2 sm:px-5 py-2 text-sm font-medium font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 ${
                   currentView === 'opportunities'
-                    ? `bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-[#6C63FF]`
+                    ? `bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-brand`
                     : 'text-neu-secondary hover:text-neu-primary'
                 } ${TOKENS.focus}`}
               >
@@ -125,7 +121,7 @@ export default function App() {
               {currentView === 'recovery_case' && (
                 <button
                   onClick={() => setCurrentView('recovery_case')}
-                  className={`px-5 py-2.5 text-xs font-bold font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-[#6C63FF] ${TOKENS.focus}`}
+                  className={`px-2 sm:px-5 py-2 text-sm font-medium font-display ${TOKENS.radius.inner} transition-neumorphic flex items-center gap-2 bg-neu-surface ${TOKENS.shadows.extrudedSmall} text-brand ${TOKENS.focus}`}
                 >
                   <FileSearch size={16} /> Case: {selectedInvoiceId}
                 </button>
@@ -157,8 +153,8 @@ export default function App() {
 
         {/* FOOTER NARRATIVE BRANDING */}
         <footer className="text-center pt-8 pb-4 text-xs text-neu-secondary font-medium flex flex-col sm:flex-row justify-between items-center gap-4">
-          <span>Razorpay Hackathon Solution | Neumorphic (Soft UI) Interface</span>
-          <span>Deterministic Math Outside LLM • Guardrail Enforced</span>
+          <span>Revenue Rescue</span>
+          <span>Payment links powered by Razorpay</span>
         </footer>
       </div>
     </div>

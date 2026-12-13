@@ -1,10 +1,16 @@
+import "@fontsource-variable/dm-sans"
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import { lazy, Suspense } from 'react'
+import Landing from './pages/Landing.jsx'
+
+const Dashboard = lazy(() => import('./App.jsx'))
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Suspense fallback={<p>Loading dashboard…</p>}>
+      {window.location.pathname === '/dashboard' ? <Dashboard /> : <Landing />}
+    </Suspense>
   </StrictMode>,
 )

@@ -65,7 +65,7 @@ def test_5_max_iteration_limit():
 
 def test_6_missing_api_key_fallback(sample_data, monkeypatch):
     inv_df, cust_df = sample_data
-    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GMI_API_KEY", "")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     res = run_negotiator_agent("What is the best offer for INV001184?", inv_df, cust_df)
     assert res["status"] == "success"
@@ -149,3 +149,63 @@ if __name__ == "__main__":
     print("==========================================================")
     print("ALL 10 AGENT TESTS PASSED SUCCESSFULLY! 🚀")
     print("==========================================================")
+
+def test_deepseek_tool_round_trip(sample_data, monkeypatch):
+    monkeypatch.setenv("GMI_API_KEY", "test-key")
+    monkeypatch.setenv("GMI_MODEL", "test-model")
+    call = {"id": "call1", "type": "function", "function": {
+        "name": "rank_invoices", "arguments": "{}"}}
+    with patch("requests.post") as post:
+        post.return_value.json.side_effect = [
+            {"choices": [{"message": {"role": "assistant", "tool_calls": [call]}}]},
+            {"choices": [{"message": {"role": "assistant", "content": "Ranked"}}]},
+        ]
+        result = run_negotiator_agent("Rank invoices", *sample_data)
+        assert result["provider"] == "deepseek"
+        assert result["final_response"] == "Ranked"
+        body = post.call_args.kwargs["json"]
+        assert body["model"] == "test-model"
+        assert body["messages"][-1]["tool_call_id"] == "call1"
+        assert "top_invoices" in body["messages"][-1]["content"]
+
+
+def test_deepseek_error_is_read_only(sample_data, monkeypatch):
+    monkeypatch.setenv("GMI_API_KEY", "test-key")
+    import requests
+    with patch("requests.post", side_effect=requests.Timeout("private detail")) as post:
+        result = run_negotiator_agent("Send offer via email + SMS for invoice INV001184", *sample_data)
+        assert result["fallback_reason"] == "DEEPSEEK_API_ERROR"
+        assert "private detail" not in str(result)
+        assert post.call_count == 1
+        assert all(t["tool_name"] not in {"create_payment_link", "send_recovery_message"}
+                   for t in result["tool_calls_made"])
+
+
+@pytest.mark.parametrize("floor,has_offer", [(117124, True), (124600, False)])
+def test_explain_uses_current_floor_and_prior_turns(sample_data, floor, has_offer):
+    from backend.agents.negotiator import ask_deepseek
+    previous = [{"role": "user", "content": "What is the offer?"},
+                {"role": "assistant", "content": "Let's compare terms."}]
+    with patch("requests.post") as post:
+        post.return_value.json.return_value = {"choices": [{"message": {"content": "Explanation"}}]}
+        response = ask_deepseek("Explain Decision", *sample_data, key="test", model="test",
+                                invoice_id="INV001201", merchant_floor=floor, conversation=previous)
+        body = post.call_args.kwargs["json"]
+        assert not body.get("tools")
+        assert body["messages"][1:3] == previous
+        decision = response["tool_calls_made"][0]["result"]
+        assert decision["merchant_floor"] == floor
+        assert bool(decision["best_offer"]) == has_offer
+        assert decision["selection_reason"] in body["messages"][0]["content"]
+
+
+def test_explanation_cannot_execute_actions(sample_data):
+    from backend.agents.negotiator import ask_deepseek, DeepSeekUnavailable
+    with patch("requests.post") as post, patch("backend.agents.negotiator.create_payment_link") as create:
+        post.return_value.json.return_value = {"choices": [{"message": {"tool_calls": [
+            {"id": "1", "function": {"name": "create_payment_link", "arguments": "{}"}}
+        ]}}]}
+        with pytest.raises(DeepSeekUnavailable):
+            ask_deepseek("Explain Decision", *sample_data, key="test", model="test",
+                         invoice_id="INV001201")
+        create.assert_not_called()

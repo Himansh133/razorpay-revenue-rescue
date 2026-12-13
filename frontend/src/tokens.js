@@ -4,9 +4,9 @@ export const TOKENS = {
     bg: 'var(--bg-color)',
     foreground: 'var(--text-primary)',
     muted: 'var(--text-secondary)',
-    accent: '#6C63FF',
-    accentHover: '#8B84FF',
-    accentSecondary: '#38B2AC', // Success metric / recovered color
+    accent: 'var(--accent-color)',
+    accentHover: 'var(--accent-hover)',
+    accentSecondary: 'var(--success-color)', // Success metric / recovered color
   },
   shadows: {
     extruded: 'shadow-neu-extruded',
@@ -17,10 +17,10 @@ export const TOKENS = {
     insetSmall: 'shadow-neu-inset-small',
   },
   radius: {
-    container: 'rounded-[32px]',
-    button: 'rounded-2xl',
-    inner: 'rounded-xl',
-    pill: 'rounded-full',
+    container: 'rounded-2xl',
+    button: 'rounded-lg',
+    inner: 'rounded-md',
+    pill: 'rounded-md',
   },
-  focus: 'focus:outline-none focus:ring-2 focus:ring-[#6C63FF]',
+  focus: 'focus:outline-none focus:ring-2 focus:ring-brand',
 };

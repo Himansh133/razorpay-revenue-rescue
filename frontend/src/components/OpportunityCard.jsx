@@ -12,12 +12,12 @@ export default function OpportunityCard({ title, subtitle, impact, metricLabel, 
     >
       <div className="flex items-start gap-4">
         {Icon && (
-          <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} text-[#6C63FF] mt-1`}>
+          <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} text-brand mt-1`}>
             <Icon size={22} />
           </div>
         )}
         <div>
-          <h3 className="text-base font-bold font-display text-neu-primary group-hover:text-[#6C63FF] transition-colors">
+          <h3 className="text-base font-bold font-display text-neu-primary group-hover:text-brand transition-colors">
             {title}
           </h3>
           <p className="text-xs text-neu-secondary mt-1 line-clamp-1">
@@ -32,7 +32,7 @@ export default function OpportunityCard({ title, subtitle, impact, metricLabel, 
           <div className="flex items-center gap-2">
             <div className={`w-24 h-3 rounded-full ${TOKENS.shadows.insetSmall} bg-neu-base overflow-hidden p-0.5`}>
               <div
-                className="h-full bg-[#6C63FF] rounded-full transition-all duration-500"
+                className="h-full bg-brand rounded-full transition-all duration-500"
                 style={{ width: `${pct}%` }}
               ></div>
             </div>
@@ -47,7 +47,7 @@ export default function OpportunityCard({ title, subtitle, impact, metricLabel, 
           </div>
         </div>
 
-        <ChevronRight size={20} className="text-neu-secondary group-hover:text-[#6C63FF] group-hover:translate-x-1 transition-all" />
+        <ChevronRight size={20} className="text-neu-secondary group-hover:text-brand group-hover:translate-x-1 transition-all" />
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 # Revenue Rescue — Automated Financial Recovery Engine
 
-A modular, explainable, and audit-traceable revenue recovery backend & Neumorphic web application designed for Indian payment contexts (UPI, NetBanking, B2B invoices).
+Revenue Rescue helps merchants review overdue invoices, compare settlement offers and follow up with Razorpay payment links.
+
+[Deploy to revenue.himansh.tech and configure scheduled health checks](DEPLOYMENT.md)
 
 ---
 
@@ -73,23 +75,24 @@ revenue-rescue/
 
 ---
 
-## 🚀 Quick Start Guide
+## Run locally
 
-### 1. Start the FastAPI Backend
-```bash
-PYTHONPATH=backend uvicorn backend.main:app --reload --port 8000
-```
-- OpenAPI Swagger Docs: `http://127.0.0.1:8000/docs`
+Use Python 3.12 and Node 22. Create a root `.env` if missing. Set `DASHBOARD_PASSWORD` to a long random ASCII password and `GMI_API_KEY` to your GMI Cloud key. The default model is `deepseek-ai/DeepSeek-V4.1-Flash`. Keep secrets out of the frontend and Git. Restart the server after changing these settings.
 
-### 2. Start the Neumorphic Web Dashboard
 ```bash
-cd frontend
-npm install
-npm run dev
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+(cd frontend && npm ci && npm run build)
+uvicorn backend.main:app --host 127.0.0.1 --port 8143
 ```
-- Web Application: `http://127.0.0.1:5173/`
 
-### 3. Run Automated System Verification
-```bash
-PYTHONPATH=. python verify_all.py
-```
+Open [the public demo](http://127.0.0.1:8143/) or [the dashboard](http://127.0.0.1:8143/dashboard). Sign in with username `admin` and the dashboard password. Basic authentication is intended for one operator over HTTPS or localhost. Close the private browsing window to end a private session.
+
+The public example runs in the browser. The dashboard sends agent prompts and tool results to DeepSeek via GMI Cloud when configured. Only the server operator sets the GMI Cloud key and model. Without a key, dashboard chat is unavailable and the separate invoice tools remain usable. A DeepSeek failure does not retry actions. Review the audit trail before repeating a request. Use only synthetic records and test credentials for demos.
+
+For frontend development, run `npm run dev` in `frontend` with the API on port 8000. The Vite development server proxies API requests. Use the built app for deployment.
+
+## Deploy to Render
+
+Follow the [deployment guide](DEPLOYMENT.md) to publish the `updateLLM` branch, connect PostgreSQL and DNS, verify HTTPS and configure the optional ten-minute health check. Pushing this branch alone does not activate the Worker.

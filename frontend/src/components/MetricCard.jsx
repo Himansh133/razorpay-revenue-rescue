@@ -7,17 +7,17 @@ export default function MetricCard({ title, value, subtitle, icon: Icon, isSucce
       <div className="flex items-center justify-between mb-4">
         <span className="text-sm font-semibold tracking-wide text-neu-secondary uppercase font-display">{title}</span>
         {Icon && (
-          <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} ${isSuccess ? 'text-[#38B2AC]' : 'text-[#6C63FF]'}`}>
+          <div className={`p-3 rounded-2xl ${TOKENS.shadows.insetSmall} ${isSuccess ? 'text-recovered' : 'text-brand'}`}>
             <Icon size={22} />
           </div>
         )}
       </div>
       <div>
-        <div className={`text-3xl lg:text-4xl font-extrabold font-display tracking-tight ${isSuccess ? 'text-[#38B2AC]' : 'text-neu-primary'}`}>
+        <div className={`text-3xl lg:text-4xl font-extrabold font-display tracking-tight ${isSuccess ? 'text-recovered' : 'text-neu-primary'}`}>
           {value}
         </div>
         {subtitle && (
-          <p className={`text-xs mt-2 font-medium ${isSuccess ? 'text-[#38B2AC]' : 'text-neu-secondary'}`}>
+          <p className={`text-xs mt-2 font-medium ${isSuccess ? 'text-recovered' : 'text-neu-secondary'}`}>
             {subtitle}
           </p>
         )}

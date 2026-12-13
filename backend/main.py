@@ -3,9 +3,13 @@ import pandas as pd
 from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+import secrets
+from fastapi import Request
+from fastapi.security import HTTPBasic
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from backend.config import DATA_DIR
+from backend.config import DATA_DIR, BASE_DIR, RAZORPAY_WEBHOOK_SECRET, GMI_MODEL
 from backend.models.schemas import (
     HealthResponse,
     AgentAskRequest,
@@ -16,7 +20,7 @@ from backend.services.analytics import scan_all_leaks
 from backend.services.scoring import rank_invoices
 from backend.services.optimizer import optimize as optimize_offer
 from backend.ml.train import load_model, predict_acceptance
-from backend.agents.negotiator import run_negotiator_agent
+from backend.agents.negotiator import ask_deepseek, DeepSeekUnavailable
 from backend.db.database import get_trail, get_trail_summary, log_event
 
 from backend.api import opportunities, recovery, webhooks
@@ -92,13 +96,58 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+dist = BASE_DIR / "frontend" / "dist"
+basic = HTTPBasic(auto_error=False)
+
+
+@app.middleware("http")
+async def private_dashboard(request: Request, call_next):
+    path = request.url.path
+    if path in {"/", "/healthz", "/favicon.svg"} or path.startswith("/assets/"):
+        return await call_next(request)
+    # External webhooks must pass signature verification in the webhook handler.
+    if (path == "/webhooks/razorpay" and request.headers.get("x-razorpay-signature")
+            and RAZORPAY_WEBHOOK_SECRET not in {"", "test_webhook_secret"}):
+        return await call_next(request)
+    if request.method != "GET" and request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}:
+        return JSONResponse({"detail": "Same origin required"}, status_code=403)
+    password = os.getenv("DASHBOARD_PASSWORD")
+    if not password:
+        return JSONResponse({"detail": "Dashboard is not configured"}, status_code=503)
+    try:
+        credentials = await basic(request)
+    except HTTPException:
+        credentials = None
+    if not credentials or credentials.username != "admin" or not secrets.compare_digest(
+        credentials.password.encode(), password.encode()
+    ):
+        return JSONResponse({"detail": "Sign in required"}, status_code=401,
+                            headers={"WWW-Authenticate": 'Basic realm="Revenue Rescue"'})
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/healthz")
+def readiness():
+    return {"status": "ok"}
+
+
+@app.get("/")
+@app.get("/dashboard")
+def frontend():
+    if not (dist / "index.html").exists():
+        raise HTTPException(503, "Build the frontend with npm run build first")
+    return FileResponse(dist / "index.html")
+
+
+@app.get("/favicon.svg")
+def favicon():
+    return FileResponse(dist / "favicon.svg")
+
+
+if (dist / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"))
 
 # Include API Routers
 app.include_router(opportunities.router)
@@ -107,23 +156,11 @@ app.include_router(webhooks.router)
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 def health_check():
-    from backend.config import GEMINI_API_KEY, ANTHROPIC_API_KEY, is_email_configured, is_sms_configured
+    from backend.config import is_email_configured, is_sms_configured
     from backend.db.database import SessionLocal
     from sqlalchemy import text
 
-    gemini_key = GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
-    anthropic_key = ANTHROPIC_API_KEY or os.getenv("ANTHROPIC_API_KEY", "")
-    
-    if gemini_key:
-        provider = "gemini"
-        model_name = "gemini-3.7-flash"
-    elif anthropic_key:
-        provider = "anthropic"
-        model_name = "claude-3-5-sonnet-20241022"
-    else:
-        provider = "fallback"
-        model_name = "deterministic-engine"
-
+    deepseek_key = os.getenv("GMI_API_KEY", "").strip()
     db_ok = True
     try:
         db = SessionLocal()
@@ -135,11 +172,11 @@ def health_check():
     return HealthResponse(
         status="ok",
         version="1.0.0",
-        gemini_configured=bool(gemini_key),
+        deepseek_configured=bool(deepseek_key),
         email_configured=is_email_configured(),
         sms_configured=is_sms_configured(),
-        active_provider=provider,
-        model=model_name,
+        active_provider="deepseek" if deepseek_key else "unavailable",
+        model=os.getenv("GMI_MODEL") or GMI_MODEL,
         database_connected=db_ok
     )
 
@@ -157,24 +194,19 @@ def get_invoice_audit_trail(invoice_id: str):
 
 @app.post("/agent/ask", response_model=AgentAskResponse, tags=["AGENT-BRAIN"])
 def ask_agent(payload: AgentAskRequest):
+    key = os.getenv("GMI_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(503, "The recovery agent is unavailable. Contact your administrator.")
     try:
-        agent_res = run_negotiator_agent(
-            payload.message,
-            state_store["invoices_df"],
-            state_store["customers_df"]
+        return ask_deepseek(
+            payload.message, state_store["invoices_df"], state_store["customers_df"],
+            key=key, model=os.getenv("GMI_MODEL") or GMI_MODEL,
+            invoice_id=payload.invoice_id, merchant_floor=payload.merchant_floor,
+            conversation=[turn.model_dump() for turn in payload.conversation],
         )
-        return AgentAskResponse(
-            status="success",
-            final_response=agent_res["final_response"],
-            tool_calls_made=agent_res["tool_calls_made"],
-            turns_used=agent_res["turns_used"],
-            provider=agent_res.get("provider"),
-            model=agent_res.get("model"),
-            is_fallback=agent_res.get("is_fallback", False),
-            fallback_reason=agent_res.get("fallback_reason")
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"AGENT-BRAIN error: {str(e)}")
+    except DeepSeekUnavailable:
+        raise HTTPException(502, "The agent could not respond. Check the audit trail before repeating any action.") from None
+
 
 @app.get("/dashboard/summary", response_model=DashboardSummaryResponse, tags=["Dashboard"])
 def get_dashboard_summary():

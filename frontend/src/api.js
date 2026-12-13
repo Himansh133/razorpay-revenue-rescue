@@ -1,19 +1,4 @@
-// API Fetch Utility Wrappers for API-CORE backend endpoints
-const DEFAULT_PROD_URL = 'https://razorpay-revenue-rescue.onrender.com';
-const DEFAULT_LOCAL_URL = 'http://127.0.0.1:8000';
-
-function getBaseUrl() {
-  const envUrl = import.meta.env.VITE_API_BASE_URL;
-  if (envUrl && envUrl.trim() !== '') {
-    return envUrl.trim().replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-    return DEFAULT_PROD_URL;
-  }
-  return DEFAULT_LOCAL_URL;
-}
-
-const BASE_URL = getBaseUrl();
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
 async function fetchJSON(url, options = {}) {
   try {
@@ -96,9 +81,9 @@ export async function triggerMockWebhook(invoiceId, amount) {
   });
 }
 
-export async function askAgent(message) {
+export async function askAgent(message, invoiceId, merchantFloor, conversation) {
   return fetchJSON(`${BASE_URL}/agent/ask`, {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, invoice_id: invoiceId, merchant_floor: merchantFloor, conversation }),
   });
 }

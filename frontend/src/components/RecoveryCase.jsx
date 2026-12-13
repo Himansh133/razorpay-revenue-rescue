@@ -171,11 +171,11 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
         <div className="flex items-center gap-3">
           {isRecovered ? (
-            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-[#E0E5EC] text-[#38B2AC] font-bold text-xs font-display flex items-center gap-2`}>
+            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-[#E0E5EC] text-recovered font-bold text-xs font-display flex items-center gap-2`}>
               <CheckCircle2 size={16} /> ₹{detail?.actual_recovered?.toLocaleString('en-IN') || bestOffer?.offer_amount?.toLocaleString('en-IN')} RECOVERED
             </div>
           ) : (
-            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-[#E0E5EC] text-[#6C63FF] font-bold text-xs font-display flex items-center gap-2 animate-pulse`}>
+            <div className={`px-4 py-2 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} bg-[#E0E5EC] text-brand font-bold text-xs font-display flex items-center gap-2 animate-pulse`}>
               <Clock size={16} /> AWAITING PAYMENT
             </div>
           )}
@@ -191,7 +191,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               <h1 className="text-3xl font-extrabold font-display text-[#3D4852] tracking-tight">
                 {detail?.customer_profile?.customer_id || detail?.customer_id || 'CUSTOMER'}
               </h1>
-              <span className={`px-3 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold font-display text-[#6C63FF]`}>
+              <span className={`px-3 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold font-display text-brand`}>
                 Invoice: {detail?.invoice_id}
               </span>
             </div>
@@ -224,9 +224,9 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.inset} space-y-4`}>
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold uppercase tracking-wider text-[#6B7280] font-display flex items-center gap-2">
-                <Lock size={16} className="text-[#6C63FF]" /> Merchant Floor Guardrail
+                <Lock size={16} className="text-brand" /> Merchant Floor Guardrail
               </label>
-              <span className="text-sm font-extrabold font-mono text-[#6C63FF]">
+              <span className="text-sm font-extrabold font-mono text-brand">
                 {formatRupees(merchantFloor)}
               </span>
             </div>
@@ -240,7 +240,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               onChange={handleFloorChange}
               onMouseUp={handleFloorCommit}
               onTouchEnd={handleFloorCommit}
-              className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#C5CEDC] accent-[#6C63FF]"
+              className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#C5CEDC] accent-brand"
             />
 
             <div className="flex justify-between text-[10px] text-[#6B7280] font-semibold">
@@ -255,7 +255,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
               <span className="text-xs font-bold uppercase tracking-wider text-[#6B7280] font-display">
                 ML Predicted Acceptance
               </span>
-              <span className={`px-2.5 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold text-[#38B2AC] font-mono`}>
+              <span className={`px-2.5 py-1 ${TOKENS.radius.pill} ${TOKENS.shadows.insetSmall} text-xs font-bold text-recovered font-mono`}>
                 {bestOffer ? `${Math.round(bestOffer.acceptance_probability * 100)}%` : '0%'}
               </span>
             </div>
@@ -275,7 +275,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
             AI Recommended Offer
           </span>
 
-          <div className="text-5xl md:text-7xl font-extrabold font-display text-[#6C63FF] tracking-tight">
+          <div className="text-5xl md:text-7xl font-extrabold font-display text-brand tracking-tight">
             {bestOffer ? formatRupees(bestOffer.offer_amount) : 'NO VALID OFFER'}
           </div>
 
@@ -288,7 +288,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
             <button
               onClick={handleExecute}
               disabled={executing || !bestOffer}
-              className={`w-full sm:w-auto px-10 py-4 ${TOKENS.radius.button} bg-[#6C63FF] text-white font-bold text-base font-display ${TOKENS.shadows.extruded} hover:bg-[#8B84FF] transition-neumorphic hover:-translate-y-1 active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-3 disabled:opacity-50 ${TOKENS.focus}`}
+              className={`w-full sm:w-auto px-10 py-4 ${TOKENS.radius.button} bg-brand text-on-brand font-bold text-base font-display ${TOKENS.shadows.extruded} hover:bg-brand-hover transition-neumorphic hover:-translate-y-1 active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-3 disabled:opacity-50 ${TOKENS.focus}`}
             >
               {executing ? (
                 <>Generating Razorpay Link...</>
@@ -303,7 +303,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
             <button
               onClick={handleSimulateWebhook}
               disabled={webhookSimulating}
-              className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-[#E0E5EC] text-[#38B2AC] font-bold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} hover:-translate-y-0.5 transition-neumorphic active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-2 ${TOKENS.focus}`}
+              className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-[#E0E5EC] text-recovered font-bold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} hover:-translate-y-0.5 transition-neumorphic active:translate-y-0.5 active:${TOKENS.shadows.insetSmall} flex items-center justify-center gap-2 ${TOKENS.focus}`}
             >
               <Zap size={18} /> {webhookSimulating ? 'Processing...' : 'Simulate Webhook Payment'}
             </button>
@@ -312,7 +312,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           {/* Generated Payment Link URL Display Well */}
           {executionResult && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-[#E0E5EC] text-left space-y-2 animate-fadeIn`}>
-              <div className="text-xs font-bold text-[#6C63FF] font-display flex items-center gap-2">
+              <div className="text-xs font-bold text-brand font-display flex items-center gap-2">
                 <CheckCircle2 size={16} /> Razorpay Payment Link Generated:
               </div>
               <div className="flex items-center justify-between gap-4 font-mono text-xs text-[#3D4852]">
@@ -321,7 +321,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
                   href={executionResult.payment_link_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#6C63FF] hover:underline font-bold flex items-center gap-1 shrink-0"
+                  className="text-brand hover:underline font-bold flex items-center gap-1 shrink-0"
                 >
                   Open <ExternalLink size={14} />
                 </a>
@@ -334,7 +334,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-base font-bold font-display text-[#3D4852]">
-              <ListOrdered size={20} className="text-[#6C63FF]" />
+              <ListOrdered size={20} className="text-brand" />
               <h3>Candidate Offer Matrix & Floor Filter</h3>
             </div>
             <span className="text-xs text-[#6B7280] font-medium">
@@ -356,7 +356,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
                   }`}
                 >
                   <div className="flex items-center gap-4">
-                    <span className={isValid ? 'font-bold text-[#6C63FF]' : 'line-through'}>
+                    <span className={isValid ? 'font-bold text-brand' : 'line-through'}>
                       {formatRupees(cand.offer_amount)}
                     </span>
                     <span className="text-[11px]">
@@ -368,7 +368,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
                     <span>EV: {formatRupees(cand.expected_value)}</span>
                     <span>Prob: {Math.round(cand.acceptance_probability * 100)}%</span>
                     {isValid ? (
-                      <span className="text-[#38B2AC] font-bold uppercase text-[10px]">Valid</span>
+                      <span className="text-recovered font-bold uppercase text-[10px]">Valid</span>
                     ) : (
                       <span className="text-red-500 font-bold text-[10px] flex items-center gap-1">
                         ❌ rejected: below floor
@@ -389,12 +389,12 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
           <div className={`p-6 ${TOKENS.radius.button} ${TOKENS.shadows.inset} space-y-4`}>
             {auditTrail?.events?.length > 0 ? (
-              <div className="relative pl-6 border-l-2 border-[#6C63FF]/30 space-y-6">
+              <div className="relative pl-6 border-l-2 border-brand/30 space-y-6">
                 {auditTrail.events.map((evt, idx) => (
                   <div key={idx} className="relative group">
                     {/* Timeline Dot */}
                     <div className={`absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#E0E5EC] ${TOKENS.shadows.extrudedSmall} flex items-center justify-center`}>
-                      <div className="w-2 h-2 rounded-full bg-[#38B2AC]"></div>
+                      <div className="w-2 h-2 rounded-full bg-recovered"></div>
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs">
                       <span className="font-bold text-[#3D4852] font-display">

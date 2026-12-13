@@ -51,14 +51,15 @@ def test_send_recovery_sms_missing_contact():
     assert "missing or invalid" in res["error"]
 
 
-def test_outreach_api_endpoint():
+def test_outreach_api_endpoint(monkeypatch):
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "sample")
     with patch("backend.api.recovery.create_payment_link") as mock_plink:
         mock_plink.return_value = {
             "id": "plink_test123",
             "short_url": "https://rzp.io/rzp/test123"
         }
 
-        res = client.post("/recovery/INV001974/outreach", json={
+        res = client.post("/recovery/INV001974/outreach", auth=("admin", "sample"), json={
             "channels": ["email", "sms"],
             "merchant_floor": 47000.0
         })
