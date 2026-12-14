@@ -3,7 +3,7 @@ import uuid
 import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Generator
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import sessionmaker, Session
 
 from backend.config import DATABASE_URL, DB_PATH, normalize_database_url
@@ -49,6 +49,20 @@ def init_db():
     if "sqlite" in NORMALIZED_DATABASE_URL.lower():
         Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+
+def seed_invoices(db: Session, frame):
+    rows = {str(row.invoice_id): row for row in frame.itertuples(index=False)}
+    ids = list(rows)
+    for start in range(0, len(ids), 500):
+        batch = ids[start:start + 500]
+        existing = set(db.scalars(select(InvoiceModel.invoice_id).where(InvoiceModel.invoice_id.in_(batch))))
+        db.add_all([
+            InvoiceModel(invoice_id=key, customer_id=str(rows[key].customer_id),
+                         amount=float(rows[key].amount), status=str(getattr(rows[key], "status", "overdue")),
+                         recovered_amount=0.0)
+            for key in batch if key not in existing
+        ])
+
 
 def build_summary(event_type: str, detail: Dict[str, Any]) -> str:
     if event_type == "LEAK_DETECTED":
