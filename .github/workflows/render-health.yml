@@ -1,0 +1,32 @@
+name: Render health check
+
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Revenue Rescue directly on Render
+        env:
+          SERVICE: https://razorpay-revenue-rescue.onrender.com
+        run: |
+          set -euo pipefail
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          for path in healthz health; do
+            code=$(curl -sS --connect-timeout 10 --max-time 120 --retry 1 --retry-delay 5 \
+              -H 'Cache-Control: no-cache' -o "$body" -w '%{http_code}' "$SERVICE/$path")
+            echo "GET /$path returned HTTP $code"
+            if [[ "$path" == healthz && "$code" == 404 ]]; then
+              echo "::warning::Legacy deployment detected. Deploy main on Render for /healthz."
+              continue
+            fi
+            [[ "$code" == 200 ]] && jq -se 'length == 1 and .[0].status == "ok"' "$body" >/dev/null || exit 1
+            break
+          done
