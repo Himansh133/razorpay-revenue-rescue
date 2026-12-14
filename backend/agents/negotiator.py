@@ -469,7 +469,7 @@ class DeepSeekUnavailable(Exception):
 
 
 def ask_deepseek(user_message, invoices_df, customers_df, *, key, model, invoice_id=None,
-                 merchant_floor=None, conversation=None):
+                 merchant_floor=None, conversation=None, visitor=False):
     history = []
     explain = invoice_id and user_message.strip().lower().rstrip(".?!") in {
         "explain decision", "explain this offer", "explain the decision"
@@ -505,14 +505,27 @@ def ask_deepseek(user_message, invoices_df, customers_df, *, key, model, invoice
         "Use the backend's expected value directly because displayed probabilities are rounded. "
         "Use Indian digit grouping for rupees, e.g. ₹1,23,456. No Markdown formatting."
     )
+    tools = DEEPSEEK_TOOLS
+    if visitor:
+        allowed = {"rank_invoices", "get_customer_profile", "optimize_offer"}
+        tools = [tool for tool in tools if tool["function"]["name"] in allowed]
+        if not explain:
+            prompt = (
+                "You are Revenue Rescue's public assistant. Give concise plain-text answers "
+                "about this project and invoice recovery, using tools for figures. Use Indian rupees. "
+                "You can draft messages. Never claim to send anything or invent links. "
+                "Direct users to Create test link in the dashboard for Razorpay test links. "
+                f"Current sample invoice {invoice_id}, minimum {merchant_floor} rupees."
+            )
     messages = [{"role": "system", "content": prompt}, *(conversation or []),
                 {"role": "user", "content": user_message}]
     try:
-        for turn in range(1, MAX_TOOL_ITERATIONS + 1):
+        for turn in range(1, (3 if visitor else MAX_TOOL_ITERATIONS) + 1):
             response = requests.post(
                 "https://api.gmi-serving.com/v1/chat/completions",
                 headers={"Authorization": f"Bearer {key}"},
-                json={"model": model, **({} if explain else {"tools": DEEPSEEK_TOOLS}),
+                json={"model": model, **({} if explain else {"tools": tools}),
+                      **({"max_tokens": 600} if visitor else {}),
                       "messages": messages.copy(), "thinking": {"type": "disabled"}},
                 timeout=(5, 45), allow_redirects=False,
             )
@@ -526,11 +539,13 @@ def ask_deepseek(user_message, invoices_df, customers_df, *, key, model, invoice
                     "final_response": message["content"], "tool_calls_made": history,
                     "turns_used": turn, "is_fallback": False,
                 }
-            if explain:
+            if explain or (visitor and len(message["tool_calls"]) > 3):
                 raise DeepSeekUnavailable
             messages.append(message)
             for call in message["tool_calls"]:
                 name = call["function"]["name"]
+                if visitor and name not in allowed:
+                    raise DeepSeekUnavailable
                 args = json.loads(call["function"]["arguments"])
                 if not isinstance(args, dict):
                     raise ValueError("Expected tool arguments object")

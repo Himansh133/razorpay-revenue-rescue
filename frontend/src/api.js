@@ -1,13 +1,17 @@
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+import { visitor } from './preview';
+
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '') + (visitor ? '/public' : '');
 
 async function fetchJSON(url, options = {}) {
   try {
     const res = await fetch(url, {
+      credentials: visitor ? 'omit' : 'same-origin',
       headers: { 'Content-Type': 'application/json', ...options.headers },
       ...options,
     });
     if (!res.ok) {
       const errorBody = await res.json().catch(() => ({}));
+      if (visitor && res.status === 401) throw new Error('The public API is starting up. Please retry shortly.');
       throw new Error(errorBody.detail || `HTTP ${res.status}: ${res.statusText}`);
     }
     return await res.json();

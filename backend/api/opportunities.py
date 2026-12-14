@@ -28,6 +28,9 @@ def get_revenue_opportunities(top_n: int = Query(5, ge=1, le=50)):
             description=f"Statistically significant conversion drop of -{leak['drop_pct']*100:.1f}% vs baseline across {leak['dimension']}.",
             impact_rupees=leak["impact_rupees"],
             confidence=leak["confidence"],
+            baseline_conversion=leak["baseline_conversion"],
+            segment_conversion=leak["segment_conversion"],
+            drop_pct=leak["drop_pct"],
             segment_details=leak["segment"]
         ))
 

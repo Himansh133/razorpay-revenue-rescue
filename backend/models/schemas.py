@@ -27,6 +27,9 @@ class OpportunityItem(BaseModel):
     description: str
     impact_rupees: float
     confidence: float
+    baseline_conversion: float
+    segment_conversion: float
+    drop_pct: float
     segment_details: Dict[str, Any]
 
 class OpportunitiesResponse(BaseModel):

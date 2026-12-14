@@ -7,6 +7,7 @@ import {
   getInvoiceAuditTrail,
   triggerMockWebhook
 } from '../api';
+import { visitor, sampleDetail, sampleOffer } from '../preview';
 import { TOKENS } from '../tokens';
 import OfferTable from '../components/OfferTable';
 import Timeline from '../components/Timeline';
@@ -26,7 +27,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
-export default function RecoveryCase({ invoiceId, onBack }) {
+export default function RecoveryCase({ offline, invoiceId, onBack }) {
   const [detail, setDetail] = useState(null);
   const [recommendation, setRecommendation] = useState(null);
   const [merchantFloor, setMerchantFloor] = useState(0);
@@ -48,11 +49,11 @@ export default function RecoveryCase({ invoiceId, onBack }) {
     async function loadInvoice() {
       try {
         setLoading(true);
-        const data = await getInvoiceDetail(invoiceId);
+        const data = offline ? sampleDetail(invoiceId) : await getInvoiceDetail(invoiceId);
         setDetail(data);
         const initialFloor = Math.round(data.amount * 0.94);
         setMerchantFloor(initialFloor);
-        await fetchRecommendation(data.invoice_id, initialFloor);
+        await fetchRecommendation(data.invoice_id, initialFloor, offline);
         await fetchAuditTrail(data.invoice_id);
       } catch (err) {
         console.error("Error loading recovery case:", err);
@@ -61,11 +62,11 @@ export default function RecoveryCase({ invoiceId, onBack }) {
       }
     }
     loadInvoice();
-  }, [invoiceId]);
+  }, [invoiceId, offline]);
 
-  async function fetchRecommendation(invId, floorVal) {
+  async function fetchRecommendation(invId, floorVal, snapshot) {
     try {
-      const rec = await recommendRecoveryOffer(invId, floorVal);
+      const rec = snapshot ? sampleOffer(invId, floorVal) : await recommendRecoveryOffer(invId, floorVal);
       setRecommendation(rec);
     } catch (err) {
       console.error("Error fetching offer recommendation:", err);
@@ -73,6 +74,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
   }
 
   async function fetchAuditTrail(invId) {
+    if (visitor) return;
     try {
       const trailData = await getInvoiceAuditTrail(invId);
       setAuditTrail(trailData);
@@ -82,7 +84,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
   }
 
   useEffect(() => {
-    if (!invoiceId) return;
+    if (!invoiceId || visitor) return;
     const interval = setInterval(async () => {
       try {
         const freshDetail = await getInvoiceDetail(invoiceId);
@@ -99,11 +101,13 @@ export default function RecoveryCase({ invoiceId, onBack }) {
 
   const handleFloorChange = (e) => {
     setMerchantFloor(Number(e.target.value));
+    setExecutionResult(null);
+    setOutreachResult(null);
   };
 
   const handleFloorCommit = () => {
     if (detail?.invoice_id) {
-      fetchRecommendation(detail.invoice_id, merchantFloor);
+      fetchRecommendation(detail.invoice_id, merchantFloor, offline);
     }
   };
 
@@ -132,6 +136,10 @@ export default function RecoveryCase({ invoiceId, onBack }) {
   const handleSendOutreach = async (overrideChannels = null) => {
     const channelsToUse = overrideChannels || selectedChannels;
     if (!channelsToUse || channelsToUse.length === 0) return;
+    if (visitor) {
+      setOutreachResult({ preview: channelsToUse.join(' + ') });
+      return;
+    }
     setOutreachError(null);
     setOutreachResult(null);
     try {
@@ -168,6 +176,10 @@ export default function RecoveryCase({ invoiceId, onBack }) {
   const handleSimulateWebhook = async () => {
     const offerAmt = recommendation?.best_offer?.offer_amount || detail?.amount || 1000;
     try {
+      if (visitor) {
+        setDetail({ ...detail, status: 'recovered', actual_recovered: offerAmt });
+        return;
+      }
       setWebhookSimulating(true);
       await triggerMockWebhook(invoiceId, offerAmt);
       const updated = await getInvoiceDetail(invoiceId);
@@ -327,9 +339,11 @@ export default function RecoveryCase({ invoiceId, onBack }) {
             {bestOffer ? `${bestOffer.discount_pct}% Discount | ${bestOffer.days_to_payment}-Day Payment Terms` : 'All candidate offers fall below merchant floor.'}
           </p>
 
-          {/* Autonomous Outreach Action Area */}
+          {visitor && <p className="text-sm text-neu-secondary">
+            Test links use Razorpay test mode. Preview reminders without sending email or SMS.
+          </p>}
           <div className="pt-4 space-y-6">
-            <div className="flex justify-center items-center gap-3">
+            <div className="flex flex-wrap justify-center items-center gap-3">
               <span className="text-xs font-semibold text-neu-secondary font-display">Outreach Channels:</span>
               <button
                 type="button"
@@ -361,29 +375,35 @@ export default function RecoveryCase({ invoiceId, onBack }) {
                 disabled={outreachSending || !bestOffer}
                 className={`w-full sm:w-auto px-8 py-4 ${TOKENS.radius.button} bg-brand text-on-brand font-semibold text-base font-display ${TOKENS.shadows.extruded} hover:bg-brand-hover transition-neumorphic active:translate-y-0.5 flex items-center justify-center gap-3 disabled:opacity-50 ${TOKENS.focus}`}
               >
-                <Send size={20} /> {outreachSending ? 'Sending…' : 'Send by email and SMS'}
+                <Send size={20} /> {visitor ? 'Preview reminder' : outreachSending ? 'Sending…' : 'Send by email and SMS'}
               </button>
 
               <button
                 onClick={handleExecute}
-                disabled={executing || !bestOffer}
+                disabled={executing || !bestOffer || offline}
                 className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-neu-primary font-semibold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 disabled:opacity-50 ${TOKENS.focus}`}
               >
-                <ShieldCheck size={18} /> {executing ? 'Creating link…' : 'Create link only'}
+                <ShieldCheck size={18} /> {executing ? 'Creating link…' : visitor ? 'Create test link' : 'Create link only'}
               </button>
 
               <button
                 onClick={handleSimulateWebhook}
-                disabled={webhookSimulating}
+                disabled={webhookSimulating || (visitor && !bestOffer)}
                 className={`w-full sm:w-auto px-6 py-4 ${TOKENS.radius.button} bg-neu-surface text-recovered font-semibold text-sm font-display ${TOKENS.shadows.extrudedSmall} hover:${TOKENS.shadows.extrudedHover} flex items-center justify-center gap-2 ${TOKENS.focus}`}
               >
-                <Zap size={18} /> {webhookSimulating ? 'Processing...' : 'Development Simulation'}
+                <Zap size={18} /> {webhookSimulating ? 'Processing...' : visitor ? 'Simulate payment' : 'Development Simulation'}
               </button>
             </div>
           </div>
 
           {/* Outreach Status Diagnostics */}
-          {outreachResult && (
+          {visitor && outreachResult && bestOffer && (
+            <div role="status" className="p-5 bg-neu-base rounded-lg text-left space-y-2">
+              <strong>Preview · {outreachResult.preview} · Nothing sent</strong>
+              <p>Hi, you can settle invoice {invoiceId} for {formatRupees(bestOffer.offer_amount)} {bestOffer.days_to_payment ? 'within ' + bestOffer.days_to_payment + ' days' : 'today'}. Please let us know if you have any questions.</p>
+            </div>
+          )}
+          {!visitor && outreachResult && (
             <div className={`mt-6 p-4 ${TOKENS.radius.button} ${TOKENS.shadows.inset} bg-neu-surface text-left space-y-3 animate-fadeIn`}>
               <div className="text-xs font-semibold text-brand font-display flex items-center gap-2">
                 <CheckCircle2 size={16} /> Autonomous Outreach Execution Summary:
@@ -453,7 +473,7 @@ export default function RecoveryCase({ invoiceId, onBack }) {
         </div>
 
         {/* DeepSeek Revenue Rescue Agent Panel */}
-        <AgentPanel
+        <AgentPanel offline={offline}
           key={detail.invoice_id}
           merchantFloor={recommendation?.merchant_floor}
           invoiceId={detail?.invoice_id}
@@ -470,12 +490,12 @@ export default function RecoveryCase({ invoiceId, onBack }) {
           <OfferTable candidates={allCandidates} formatRupees={formatRupees} />
         </div>
 
-        <div className="space-y-4 pt-4 border-t border-neu">
+        {visitor ? <p className="text-sm text-neu-secondary">Test payments and previews use sample data. Simulations reset when you leave this invoice.</p> : <div className="space-y-4 pt-4 border-t border-neu">
           <h3 className="text-base font-semibold font-display text-neu-primary">
             Audit trail
           </h3>
           <Timeline auditTrail={auditTrail} />
-        </div>
+        </div>}
       </div>
     </div>
   );

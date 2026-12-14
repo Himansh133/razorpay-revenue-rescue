@@ -25,6 +25,7 @@ from backend.agents.negotiator import ask_deepseek, DeepSeekUnavailable
 from backend.db.database import get_trail, get_trail_summary, log_event
 
 from backend.api import opportunities, recovery, webhooks
+from backend.api.visitors import visitor_router
 
 # Shared in-memory data store
 state_store = {
@@ -92,7 +93,7 @@ basic = HTTPBasic(auto_error=False)
 @app.middleware("http")
 async def private_dashboard(request: Request, call_next):
     path = request.url.path
-    if path in {"/", "/healthz", "/favicon.svg"} or path.startswith("/assets/"):
+    if path in {"/", "/dashboard", "/healthz", "/favicon.svg"} or path.startswith("/assets/"):
         return await call_next(request)
     # External webhooks must pass signature verification in the webhook handler.
     if (path == "/webhooks/razorpay" and request.headers.get("x-razorpay-signature")
@@ -100,6 +101,8 @@ async def private_dashboard(request: Request, call_next):
         return await call_next(request)
     if request.method != "GET" and request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}:
         return JSONResponse({"detail": "Same origin required"}, status_code=403)
+    if path.startswith("/public/"):
+        return await call_next(request)
     password = os.getenv("DASHBOARD_PASSWORD")
     if not password:
         return JSONResponse({"detail": "Dashboard is not configured"}, status_code=503)
@@ -123,6 +126,7 @@ def readiness():
 
 
 @app.get("/")
+@app.get("/operator")
 @app.get("/dashboard")
 def frontend():
     if not (dist / "index.html").exists():
@@ -183,6 +187,10 @@ def get_invoice_audit_trail(invoice_id: str):
 
 @app.post("/agent/ask", response_model=AgentAskResponse, tags=["AGENT-BRAIN"])
 def ask_agent(payload: AgentAskRequest):
+    return chat(payload, visitor=False)
+
+
+def chat(payload, *, visitor):
     key = os.getenv("GMI_API_KEY", "").strip()
     if not key:
         raise HTTPException(503, "The recovery agent is unavailable. Contact your administrator.")
@@ -191,7 +199,7 @@ def ask_agent(payload: AgentAskRequest):
             payload.message, state_store["invoices_df"], state_store["customers_df"],
             key=key, model=os.getenv("GMI_MODEL") or GMI_MODEL,
             invoice_id=payload.invoice_id, merchant_floor=payload.merchant_floor,
-            conversation=[turn.model_dump() for turn in payload.conversation],
+            conversation=[turn.model_dump() for turn in payload.conversation], visitor=visitor,
         )
     except DeepSeekUnavailable:
         raise HTTPException(502, "The agent could not respond. Check the audit trail before repeating any action.") from None
@@ -237,6 +245,8 @@ def get_dashboard_summary():
         leaks_detected_count=len(leaks),
         overdue_invoices_count=overdue_count
     )
+
+app.include_router(visitor_router(get_dashboard_summary, chat))
 
 if __name__ == "__main__":
     import uvicorn

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
 import OpportunitiesList from './components/OpportunitiesList';
 import RecoveryCase from './pages/RecoveryCase';
+import { visitor } from './preview';
 import { getHealth } from './api';
 import { TOKENS } from './tokens';
 import {
@@ -27,19 +28,24 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    let stopped = false;
+    let retry;
     async function checkBackend() {
       try {
         const res = await getHealth();
-        setApiConnected(res?.status === 'ok');
+        if (!stopped) setApiConnected(res?.status === 'ok');
       } catch (err) {
         console.error("Backend health check failed:", err);
+        if (stopped) return;
         setApiConnected(false);
+        if (visitor) retry = setTimeout(checkBackend, 15000);
       }
     }
     checkBackend();
+    return () => { stopped = true; clearTimeout(retry); };
   }, []);
 
-  if (!apiConnected) {
+  if (!visitor && !apiConnected) {
     return (
       <main className="min-h-screen grid place-content-center text-center gap-4 p-6">
         <h1 className="text-2xl font-semibold">Revenue Rescue</h1>
@@ -77,11 +83,11 @@ export default function App() {
                   Revenue Rescue
                 </h1>
                 <span className="text-xs font-medium text-recovered flex items-center gap-1">
-                  <CheckCircle2 size={16} /> Connected
+                  {apiConnected ? <><CheckCircle2 size={16} /> Connected</> : 'Sample snapshot · Reconnecting…'}
                 </span>
               </div>
               <p className="text-xs text-neu-secondary font-medium mt-0.5">
-                Merchant dashboard
+                {visitor ? 'Public dashboard · Sample invoices' : 'Merchant dashboard'}
               </p>
             </div>
           </div>
@@ -146,18 +152,18 @@ export default function App() {
         {/* MAIN VIEW CONTENT AREA */}
         <main className="transition-all duration-300">
           {currentView === 'dashboard' && (
-            <Dashboard
+            <Dashboard key={!!apiConnected} offline={!apiConnected}
               onSelectInvoice={handleSelectInvoice}
               onNavigateOpportunities={() => setCurrentView('opportunities')}
             />
           )}
 
           {currentView === 'opportunities' && (
-            <OpportunitiesList onSelectInvoice={handleSelectInvoice} />
+            <OpportunitiesList offline={!apiConnected} onSelectInvoice={handleSelectInvoice} />
           )}
 
           {currentView === 'recovery_case' && (
-            <RecoveryCase
+            <RecoveryCase offline={!apiConnected}
               invoiceId={selectedInvoiceId}
               onBack={() => setCurrentView('opportunities')}
             />

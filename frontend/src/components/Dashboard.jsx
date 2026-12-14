@@ -1,26 +1,29 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { getDashboardSummary, getInvoices } from '../api';
+import { sample, visitor } from '../preview';
+import AgentPanel from './AgentPanel';
 import { TOKENS } from '../tokens';
 
 const currency = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 0,
 });
 
-export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) {
-  const [summary, setSummary] = useState(null);
-  const [invoices, setInvoices] = useState(null);
+export default function Dashboard({ offline, onSelectInvoice, onNavigateOpportunities }) {
+  const [summary, setSummary] = useState(visitor ? sample.summary : null);
+  const [invoices, setInvoices] = useState(visitor ? sample.invoices.slice(0, 5) : null);
 
   useEffect(() => {
+    if (offline) return;
     let active = true;
     getDashboardSummary().then(data => {
       if (active) setSummary(data);
-    }).catch(() => { if (active) setSummary(false); });
+    }).catch(() => { if (active && !visitor) setSummary(false); });
     getInvoices().then(data => {
       if (active) setInvoices(data.invoices.filter(row => row.tier !== 'do_not_contact').slice(0, 5));
-    }).catch(() => { if (active) setInvoices(false); });
+    }).catch(() => { if (active && !visitor) setInvoices(false); });
     return () => { active = false; };
-  }, []);
+  }, [offline]);
 
   const metrics = summary && [
     ['Revenue at risk', summary.total_revenue_at_risk, 'Overdue balances and checkout losses'],
@@ -45,6 +48,7 @@ export default function Dashboard({ onSelectInvoice, onNavigateOpportunities }) 
         ) : <p role="status">{summary === null ? 'Loading balances…' : 'Could not load balances. Refresh to try again.'}</p>}
       </section>
 
+      {visitor && <AgentPanel offline={offline} />}
       <section className="bg-neu-surface border border-neu rounded-2xl">
         <div className="flex flex-wrap justify-between items-center gap-4 p-5 md:p-6">
           <div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { askAgent, getHealth } from '../api';
+import { visitor } from '../preview';
 import { TOKENS } from '../tokens';
 import {
   Bot,
@@ -14,7 +15,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 
-export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
+export default function AgentPanel({ offline, invoiceId, merchantFloor, onRefresh }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -26,13 +27,14 @@ export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [available, setAvailable] = useState(null);
+  const [available, setAvailable] = useState(offline ? false : null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
+    if (offline) return;
     getHealth().then(data => setAvailable(data.deepseek_configured === true))
       .catch(() => setAvailable(false));
-  }, []);
+  }, [offline]);
 
   useEffect(() => {
     if (messages.length > 1) messagesEndRef.current?.scrollIntoView({ block: 'nearest' });
@@ -58,7 +60,7 @@ export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
         !msg.isError && !turns[index + 1]?.isError
       ).slice(-8).map(msg => ({
         role: msg.sender === 'user' ? 'user' : 'assistant',
-        content: msg.text.slice(0, 4000),
+        content: msg.text.slice(0, visitor ? 1500 : 4000),
       }));
       const res = await askAgent(queryText, invoiceId, merchantFloor, conversation);
       const agentMsg = {
@@ -98,7 +100,10 @@ export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
     }
   };
 
-  const quickPrompts = [
+  const quickPrompts = visitor ? (invoiceId
+    ? ['Explain this offer', 'Compare payment terms', 'Draft a payment reminder']
+    : ['What does Revenue Rescue do?', 'Which invoices come first?']
+  ) : [
     `What is the best offer for ${invoiceId || 'this invoice'}?`,
     `Explain this offer`,
     `Create Payment Link`,
@@ -121,8 +126,8 @@ export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
             </div>
             <p className="text-sm text-neu-secondary" role="status">
               {available === null ? 'Checking availability…' : available
-                ? 'Compare offers and manage follow-ups'
-                : 'Chat is unavailable. You can still review this invoice and compare offers below.'}
+                ? (visitor ? 'Ask DeepSeek about the sample data. Keep personal details out of chat.' : 'Compare offers and manage follow-ups')
+                : offline ? 'Chat will connect when the server is ready. Explore the sample invoices in the meantime.' : 'Chat is unavailable. You can still explore invoices.'}
             </p>
           </div>
         </div>
@@ -242,12 +247,12 @@ export default function AgentPanel({ invoiceId, merchantFloor, onRefresh }) {
       {/* Input Form */}
       <div className="flex items-center gap-3">
         <input
-          type="text"
+          type="text" maxLength={visitor ? 2000 : undefined}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={loading}
-          aria-label="Ask the recovery agent" placeholder="Ask about this invoice"
+          aria-label="Ask the recovery agent" placeholder={invoiceId ? 'Ask about this invoice' : 'Ask about Revenue Rescue'}
           className={`min-w-0 flex-1 px-3 py-3.5 ${TOKENS.radius.button} bg-neu-input ${TOKENS.shadows.inset} text-neu-primary font-medium text-sm placeholder:text-neu-secondary ${TOKENS.focus} transition-neumorphic`}
         />
         <button

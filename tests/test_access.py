@@ -6,7 +6,7 @@ client = TestClient(app)
 
 def test_private_routes(monkeypatch):
     monkeypatch.setenv("DASHBOARD_PASSWORD", "sample")
-    for path in ["/dashboard", "/dashboard/summary", "/health", "/invoices", "/opportunities"]:
+    for path in ["/operator", "/dashboard/summary", "/health", "/invoices", "/opportunities"]:
         assert client.get(path).status_code == 401
     for path in ["/agent/ask", "/webhooks/razorpay", "/recovery/INV001184/execute"]:
         assert client.post(path, json={}).status_code == 401

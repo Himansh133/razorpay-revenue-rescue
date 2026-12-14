@@ -10,7 +10,7 @@ const Dashboard = lazy(() => import('./App.jsx'))
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Suspense fallback={<p>Loading dashboard…</p>}>
-      {window.location.pathname.replace(/\/$/, '') === '/dashboard' ? <Dashboard /> : <Landing />}
+      {['/dashboard', '/operator'].includes(window.location.pathname.replace(/\/$/, '')) ? <Dashboard /> : <Landing />}
     </Suspense>
   </StrictMode>,
 )

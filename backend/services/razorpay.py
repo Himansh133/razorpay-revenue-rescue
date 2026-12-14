@@ -11,7 +11,8 @@ def create_payment_link(
     invoice_id: str,
     offer_amount: float,
     customer_email: str = "customer@example.com",
-    customer_name: Optional[str] = None
+    customer_name: Optional[str] = None,
+    *, visitor: bool = False
 ) -> Dict[str, Any]:
     """
     Creates a real Razorpay Payment Link for the specified recovery offer amount
@@ -50,6 +51,14 @@ def create_payment_link(
             "offer_amount": str(offer_amount)
         }
     }
+
+    if visitor:
+        if not RAZORPAY_KEY_ID.startswith("rzp_test_") or RAZORPAY_KEY_ID == "rzp_test_mock_id":
+            raise HTTPException(503, "Razorpay test keys are unavailable.")
+        payload.pop("customer")
+        payload["reminder_enable"] = False
+        payload["reference_id"] = "preview_" + ref_id
+        payload["notes"] = {"preview": "true"}
 
     try:
         response = requests.post(

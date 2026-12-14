@@ -121,7 +121,7 @@ export default function Landing() {
           <div>
             <details><summary>What does the AI do?</summary><p>DeepSeek interprets your questions and calls invoice tools. A separate model estimates acceptance. The backend checks each offer against your minimum and calculates expected return.</p></details>
             <details><summary>Does the demo contact customers?</summary><p>No. The slider uses a fictional ₹50,000 invoice and a ₹40,000 minimum. The message stays in your browser.</p></details>
-            <details><summary>Who can open the dashboard?</summary><p>The dashboard and its API require administrator credentials. Only signed-in operators can use the recovery tools.</p></details>
+            <details><summary>Who can open the dashboard?</summary><p>Anyone can explore the sample invoices, ask DeepSeek questions and preview payment reminders. Test links move no real money.</p></details>
           </div>
         </section>
       </main>

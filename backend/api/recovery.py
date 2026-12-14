@@ -144,6 +144,10 @@ def get_invoice_detail(invoice_id: str):
 
 @router.post("/recovery/{invoice_id}/recommend", response_model=RecommendResponse)
 def recommend_recovery_offer(invoice_id: str, payload: RecommendRequest):
+    return calculate_offer(invoice_id, payload, audit=True)
+
+
+def calculate_offer(invoice_id, payload, *, audit):
     detail = get_invoice_detail(invoice_id)
     cust_profile = detail.customer_profile
 
@@ -163,9 +167,10 @@ def recommend_recovery_offer(invoice_id: str, payload: RecommendRequest):
         customer_features=cust_features
     )
 
-    log_event(invoice_id, "OFFERS_EVALUATED", {"candidates_count": len(res["all_candidates"])})
-    if res.get("best_offer"):
-        log_event(invoice_id, "OFFER_SELECTED", res["best_offer"])
+    if audit:
+        log_event(invoice_id, "OFFERS_EVALUATED", {"candidates_count": len(res["all_candidates"])})
+        if res.get("best_offer"):
+            log_event(invoice_id, "OFFER_SELECTED", res["best_offer"])
 
     return RecommendResponse(
         invoice_id=invoice_id,

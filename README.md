@@ -87,7 +87,7 @@ pip install -r requirements.txt
 uvicorn backend.main:app --host 127.0.0.1 --port 8143
 ```
 
-Open [the public demo](http://127.0.0.1:8143/) or [the dashboard](http://127.0.0.1:8143/dashboard). Sign in with username `admin` and the dashboard password. Basic authentication is intended for one operator over HTTPS or localhost. Close the private browsing window to end a private session.
+Open [the public demo](http://127.0.0.1:8143/) or [the dashboard](http://127.0.0.1:8143/dashboard). Visitors can explore invoices and chat without signing in. For the [operator workspace](http://127.0.0.1:8143/operator), sign in with username `admin` and the dashboard password. Basic authentication is intended for one operator over HTTPS or localhost. Close the private browsing window to end a private session.
 
 The public example runs in the browser. The dashboard sends agent prompts and tool results to DeepSeek via GMI Cloud when configured. Only the server operator sets the GMI Cloud key and model. Without a key, dashboard chat is unavailable and the separate invoice tools remain usable. A DeepSeek failure does not retry actions. Review the audit trail before repeating a request. Use only synthetic records and test credentials for demos.
 

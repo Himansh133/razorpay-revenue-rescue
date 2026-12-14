@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { getOpportunities, getInvoices } from '../api';
+import { sample } from '../preview';
 import { TOKENS } from '../tokens';
 import { AlertCircle, FileText, ChevronRight, Zap, Target, Filter, ArrowUpDown } from 'lucide-react';
 
-export default function OpportunitiesList({ onSelectInvoice }) {
+export default function OpportunitiesList({ offline, onSelectInvoice }) {
   const [leaks, setLeaks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,6 +14,12 @@ export default function OpportunitiesList({ onSelectInvoice }) {
 
   useEffect(() => {
     async function loadData() {
+      if (offline) {
+        setLeaks(sample.opportunities);
+        setInvoices(sample.invoices.filter(row => !tierFilter || row.tier === tierFilter));
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       try {
         const [oppRes, invRes] = await Promise.all([
@@ -28,7 +35,7 @@ export default function OpportunitiesList({ onSelectInvoice }) {
       }
     }
     loadData();
-  }, [tierFilter]);
+  }, [tierFilter, offline]);
 
   const sortedInvoices = useMemo(() => {
     const list = [...invoices];

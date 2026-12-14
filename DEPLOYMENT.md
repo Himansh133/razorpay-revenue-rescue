@@ -5,7 +5,9 @@
 1. In Vercel use the `main` branch, root directory `frontend`, Vite preset and output directory `dist`. Keep the existing domain and DNS pointed at Vercel. Remove any old `VITE_API_BASE_URL` setting. The Vercel build uses `/api`.
 2. In the existing Render service deploy `main` from the repository root using the build and start commands in [render.yaml](render.yaml). Configure a strong private `DASHBOARD_PASSWORD`, `GMI_API_KEY` and persistent `DATABASE_URL` on Render. Set the health check to `/healthz`. On Render the port opens before initialization. Expect HTTP 503 until the logs show `Revenue Rescue ready`. If startup fails, check the last initialization stage in Logs.
 3. [Vercel routing](frontend/vercel.json) serves the React app at `/dashboard` and proxies `/api/*` and `/healthz` to `razorpay-revenue-rescue.onrender.com`. Update both destinations if the service moves.
-4. Check `https://revenue.himansh.tech/healthz` for HTTP 200 and `/api/health` for HTTP 401 when signed out. A 503 with “Dashboard is not configured” means the Render password is missing. Open `/dashboard` in a private window and sign in as `admin` with the Render password. Refresh to check direct navigation.
+4. Check `https://revenue.himansh.tech/healthz` for HTTP 200 and `/api/health` for HTTP 401 when signed out. A 503 with “Dashboard is not configured” means the Render password is missing. Open `/dashboard` in a private window. It should load without credentials. Check `/api/public/health` for HTTP 200 and `deepseek_configured` before testing chat. Use `/operator` for the original private controls with username `admin` and the Render password.
+
+The public dashboard exposes invoice IDs, customer IDs, metrics and balances. Use only the synthetic dataset. A small snapshot keeps the overview and sample cases visible during cold starts. Public Razorpay links require test credentials. Reminders are previews and payment simulations stay in the browser. Visitor chat uses GMI credits. Chat and test links each allow up to 8 requests per client per minute, 20 per minute overall and 120 per hour per server process. Restarts reset these counters. Set a provider spending limit as well.
 
 ## Alternative single-service deployment
 
@@ -63,7 +65,7 @@ for path in / /healthz /dashboard /invoices; do
 done
 ```
 
-6. Open [the public page](https://revenue.himansh.tech/) and try the demo. Open [the dashboard](https://revenue.himansh.tech/dashboard), sign in, open a sample invoice and click **Explain this offer**. This uses GMI inference credits. Do not send outreach or create payment links to test sign-in.
+6. Open [the public page](https://revenue.himansh.tech/) and try the demo. Open [the dashboard](https://revenue.himansh.tech/dashboard), open a sample invoice and click **Explain this offer**. This uses GMI inference credits. Do not send outreach or create payment links to test sign-in.
 
 ## 5. Run the ten-minute health check
 
