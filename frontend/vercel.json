@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/dasboard", "destination": "/dashboard", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/healthz", "destination": "https://razorpay-revenue-rescue.onrender.com/healthz" },
+    { "source": "/api/:path*", "destination": "https://razorpay-revenue-rescue.onrender.com/:path*" }
+  ]
+}

@@ -9,7 +9,6 @@ import {
   Target,
   FileSearch,
   CheckCircle2,
-  AlertCircle,
   Sun,
   Moon
 } from 'lucide-react';
@@ -40,6 +39,21 @@ export default function App() {
     checkBackend();
   }, []);
 
+  if (!apiConnected) {
+    return (
+      <main className="min-h-screen grid place-content-center text-center gap-4 p-6">
+        <h1 className="text-2xl font-semibold">Revenue Rescue</h1>
+        <p role="status" className="text-neu-secondary max-w-md">
+          {apiConnected === null
+            ? 'Connecting to the private dashboard. The server may take a minute to wake up.'
+            : 'Couldn’t open the dashboard. Retry to sign in or check the server connection.'}
+        </p>
+        {apiConnected === false && <button className="bg-brand text-on-brand rounded-lg p-3 cursor-pointer" onClick={() => window.location.reload()}>Retry</button>}
+        <a className="underline py-3" href="/">Back to home</a>
+      </main>
+    );
+  }
+
   const toggleTheme = () => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -62,10 +76,9 @@ export default function App() {
                 <h1 className="text-xl font-semibold font-display text-neu-primary tracking-tight">
                   Revenue Rescue
                 </h1>
-                {apiConnected !== null && <span className={`text-xs font-medium font-display ${apiConnected ? 'text-recovered' : 'text-red-500'} flex items-center gap-1`}>
-                  {apiConnected ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-                  {apiConnected ? 'Connected' : 'Disconnected'}
-                </span>}
+                <span className="text-xs font-medium text-recovered flex items-center gap-1">
+                  <CheckCircle2 size={16} /> Connected
+                </span>
               </div>
               <p className="text-xs text-neu-secondary font-medium mt-0.5">
                 Merchant dashboard

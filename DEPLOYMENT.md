@@ -1,5 +1,16 @@
 # Host Revenue Rescue at revenue.himansh.tech
 
+## Current setup with Vercel and Render
+
+1. In Vercel use the `main` branch, root directory `frontend`, Vite preset and output directory `dist`. Keep the existing domain and DNS pointed at Vercel. Remove any old `VITE_API_BASE_URL` setting. The Vercel build uses `/api`.
+2. In the existing Render service deploy `main` from the repository root using the build and start commands in [render.yaml](render.yaml). Configure a strong private `DASHBOARD_PASSWORD`, `GMI_API_KEY` and persistent `DATABASE_URL` on Render. Set the health check to `/healthz`.
+3. [Vercel routing](frontend/vercel.json) serves the React app at `/dashboard` and proxies `/api/*` and `/healthz` to `razorpay-revenue-rescue.onrender.com`. Update both destinations if the service moves.
+4. Check `https://revenue.himansh.tech/healthz` for HTTP 200 and `/api/health` for HTTP 401 when signed out. A 503 with “Dashboard is not configured” means the Render password is missing. Open `/dashboard` in a private window and sign in as `admin` with the Render password. Refresh to check direct navigation.
+
+## Alternative single-service deployment
+
+Only follow the instructions below if moving the frontend and domain off Vercel.
+
 Use the [updateLLM branch](https://github.com/Himansh133/razorpay-revenue-rescue/tree/updateLLM). The [Render Blueprint](render.yaml) builds React and runs FastAPI on one HTTPS origin. The landing page is public. The dashboard and business API require the operator's login. No separate frontend service, CORS configuration, or merge to main is needed.
 
 ## 1. Prepare the accounts and secrets

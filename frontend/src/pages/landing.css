@@ -4,94 +4,133 @@
   font-weight:200 900;
   font-display:swap;
 }
+@font-face {
+  font-family:"Source Serif 4";
+  src:url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-italic.woff2") format("woff2");
+  font-weight:200 900;
+  font-style:italic;
+  font-display:swap;
+}
 
 .landing {
-  background:var(--bg-color);
-  color:var(--text-primary);
-  --line:1px solid var(--border-color);
+  --rule: 1px solid #d5ddd4;
+  --green: #104d3d;
+  background: #fafaf5;
+  color: var(--text-primary);
 }
-.landing .wrap {width:min(1140px,89%);margin:auto}
-.landing .line,.landing nav,.landing a,.landing button,.landing .invoice,.landing .actions,.landing .floor {display:flex;align-items:center;gap:8px}
+.landing .wrap {width:min(1180px,90%);margin:auto}
+.landing .line,.landing nav,.landing a,.landing button,.landing .actions,.landing .floor {display:flex;align-items:center;gap:9px}
 .landing .line {justify-content:space-between}
-.landing header {min-height:88px;border-bottom:var(--line)}
-.landing a,.landing button {min-height:44px;font-size:15px;font-weight:600;cursor:pointer}
+.landing header {min-height:86px;border-bottom:var(--rule)}
+.landing a,.landing button {min-height:44px;font-size:15px;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s}
 .landing a:hover {color:var(--accent-color)}
-.landing .brand {font-size:20px;letter-spacing:-.8px;font-weight:600}
+.landing .brand {font-size:21px;letter-spacing:-.8px}
 .landing nav,.landing .actions {gap:32px}
-.landing nav,.landing p,.landing small,.landing .limits,.landing .total {color:var(--text-secondary)}
-.landing .login {border:1px solid #c5cfc8;border-radius:8px;padding:0 16px}
+.landing nav,.landing p,.landing small,.landing .limits {color:var(--text-secondary)}
+.landing .login {border:1px solid #a9b8ae;border-radius:30px;padding:0 20px}
+.landing .login:hover {background:#e6eee5}
 .landing :focus-visible {outline:3px solid var(--accent-color);outline-offset:4px}
-.landing .hero {display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:8%;padding:clamp(64px,7vw,104px) 0}
+.landing .hero {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding:clamp(44px,5vw,76px) 0}
 .landing h1,.landing .workflow h2,.landing #faq h2 {
   font-family:"Source Serif 4",Georgia,serif;
-  font-weight:500;
-  letter-spacing:-.045em;
-  text-wrap:balance;
+  font-weight:450;
+  letter-spacing:-.055em;
+  line-height:1.02;
 }
-.landing h1 {font-size:clamp(48px,5.65vw,81px);line-height:1.04}
-.landing em {font-style:normal;color:var(--accent-color);white-space:nowrap}
-.landing p {line-height:1.65}
-.landing .hero p {max-width:455px;font-size:19px;margin:24px 0 32px}
-.landing .action {background:var(--accent-color);color:white;justify-content:center;padding:0 20px;min-height:48px;border-radius:8px}
-.landing .action:hover {background:var(--accent-hover);color:white}
+.landing h1 {font-size:clamp(48px,6.45vw,86px)}
+.landing em {color:var(--accent-color)}
+.landing p {line-height:1.6}
+.landing .hero p {max-width:455px;text-wrap:pretty;font-size:19px;margin:24px 0 32px}
+.landing .action {background:var(--green);color:white;justify-content:center;padding:0 25px;min-height:50px;border-radius:28px;gap:16px}
+.landing .action:hover {background:var(--accent-color);color:white}
 .landing button:disabled {background:#edf0ed;color:#57645e;cursor:default}
-.landing .sample {font-variant-numeric:tabular-nums;background:white;border:var(--line);border-radius:16px;box-shadow:0 4px 16px #00000006;scroll-margin:32px}
-.landing .preview-bar {padding:16px 24px;border-bottom:var(--line);font-weight:600}
-.landing .preview-bar span+span,.landing .limits,.landing small {font-size:13px;font-weight:450;color:var(--text-secondary)}
-.landing .paper {padding:24px}
-.landing .invoice,.landing label {font-weight:600;font-size:15px}
-.landing .invoice {font:500 14px ui-monospace,monospace;letter-spacing:.035em}
-.landing .overdue {font-size:13px;color:#89440c;background:#fff4e4;border-radius:6px;padding:4px 8px}
-.landing .total {margin:24px 0;padding-bottom:24px;border-bottom:var(--line);font-size:14px}
-.landing h2 {font-size:clamp(32px,3.1vw,44px);font-weight:600;letter-spacing:-.05em;line-height:1.2}
-.landing .total h2 {color:var(--text-primary);font-size:clamp(34px,3.4vw,46px);margin:4px 0}
-.landing .total strong {font-weight:450}
-.landing .offer-ring {padding:8px;border-radius:50%;background:conic-gradient(var(--accent-color) var(--share),#e6eee9 0)}
-.landing .offer-ring div {width:84px;aspect-ratio:1;background:white;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:12px}
-.landing .offer-ring b {font-size:20px;line-height:1.2;color:var(--text-primary)}
-.landing svg {stroke-width:1.5}
+.landing .actions a+a {text-decoration:underline;text-underline-offset:5px;text-decoration-color:#a9b8ae}
+
+.landing .sample {
+  font-variant-numeric:tabular-nums;
+  background-color:#e4ecdf;
+  background-image:linear-gradient(#305f3910 1px,transparent 1px),linear-gradient(90deg,#305f3910 1px,transparent 1px);
+  background-size:26px 26px;
+  background-position:center;
+  border-radius:22px;
+  padding:clamp(32px,4vw,60px) 9%;
+  scroll-margin:24px;
+}
+.landing .paper {filter:drop-shadow(0 14px 13px #264c3620);--pad:clamp(20px,2.3vw,32px)}
+.landing .receipt {background:var(--green);color:white;padding:18px var(--pad) 24px;border-radius:12px 12px 0 0}
+.landing .invoice {font-size:14px;font-weight:500}
+.landing .receipt svg {transform:scaleX(1.6);transform-origin:right;color:#b6d5bc}
+.landing .receipt p {font-size:15px;color:#d5ebdb;margin:22px 0 0}
+.landing .amount {font-size:clamp(46px,4.6vw,64px);font-weight:500;letter-spacing:-.05em;line-height:1.18}
+.landing .digits {display:flex}
+.landing .reel {height:1.18em;overflow:hidden}
+.landing .reel span {display:block}
+.landing .reel > span {transition:transform .48s cubic-bezier(.22,.8,.26,1)}
+.landing .breakdown {margin-top:18px;padding-top:16px;border-top:1px dashed #ffffff55;color:#d5ebdb;font-size:14px}
+.landing .breakdown strong {color:white;font-weight:500}
+.landing .controls {background:white;padding:24px var(--pad) 28px;position:relative}
+.landing .controls::after {
+  content:"";position:absolute;inset:100% 0 auto;height:10px;
+  background:conic-gradient(from -45deg at 50% 100%,white 90deg,transparent 0) center top/18px 10px repeat-x;
+}
+.landing label {font-weight:600}
+.landing .limits,.landing small {font-size:13px}
 .landing .limits {position:relative}
-.landing .threshold {position:absolute;transform:translateX(-50%);font-weight:500}
-.landing .threshold::before {content:"";position:absolute;left:50%;top:-12px;height:8px;border-left:1px solid currentColor}
-.landing input {width:100%;height:44px;accent-color:var(--accent-color);cursor:pointer;display:block}
-.landing .floor {color:var(--accent-color);font-size:14px;margin:20px 0;font-weight:500}
+.landing .threshold {position:absolute;transform:translateX(-50%)}
+.landing .threshold::before {content:"";position:absolute;left:50%;top:-12px;height:8px;border-left:1px solid}
+.landing input {
+  appearance:none;width:100%;height:44px;cursor:pointer;display:block;
+  background:linear-gradient(to right,var(--accent-color) var(--fill),#dce4dc var(--fill)) center/100% 6px no-repeat;
+}
+.landing input::-webkit-slider-thumb {appearance:none;background:white;border:5px solid var(--accent-color);border-radius:50%;width:21px;height:21px}
+.landing input::-moz-range-thumb {background:white;border:5px solid var(--accent-color);border-radius:50%;width:11px;height:11px}
+.landing .floor {color:var(--accent-color);font-size:14px;margin:18px 0;font-weight:500}
 .landing .blocked {color:#a83121}
 .landing button {width:100%}
-.landing .message {min-height:168px}
-.landing .message p {font-size:16px;margin:12px 0}
-.landing .workflow {padding:80px 0;background:white;border-block:var(--line)}
-.landing .steps {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:40px}
-.landing article .line {justify-content:start;color:var(--text-secondary);border-bottom:var(--line);padding-bottom:16px;font-size:14px;font-weight:600}
-.landing h3 {font-size:20px;font-weight:600;letter-spacing:-.035em;margin:16px 0 8px}
-.landing #faq {display:grid;grid-template-columns:2fr 3fr;padding:80px 0;gap:32px}
-.landing details {padding:16px 0;border-bottom:var(--line)}
-.landing summary {cursor:pointer;font-weight:600;font-size:18px}
-.landing summary::marker {color:var(--accent-color)}
+.landing .message {min-height:145px}
+.landing .message p {font-size:16px;margin:10px 0}
+
+.landing .workflow {padding:80px 0;background:var(--green);color:white}
+.landing .workflow h2,.landing #faq h2 {font-size:clamp(38px,4vw,54px)}
+.landing .steps {display:grid;grid-template-columns:repeat(3,1fr);gap:6%;margin-top:46px}
+.landing article .line {color:#c4e1cc;border-bottom:1px solid #ffffff42;padding-bottom:16px;font-size:15px}
+.landing article svg {width:24px;height:24px;stroke-width:1.5}
+.landing article p {color:#daeadf}
+.landing h3 {font-size:22px;font-weight:550;letter-spacing:-.035em;margin:20px 0 8px}
+.landing #faq {display:grid;grid-template-columns:2fr 3fr;padding:90px 0;gap:32px}
+.landing details {padding:20px 0;border-bottom:var(--rule)}
+.landing summary {cursor:pointer;font-weight:600;font-size:18px;list-style:none}
+.landing summary::-webkit-details-marker {display:none}
+.landing summary::after {content:"+";float:right;color:var(--green)}
+.landing details[open] summary::after {content:"−"}
 .landing details p {margin-top:12px}
-.landing footer {padding:24px 0;border-top:var(--line)}
+.landing footer {padding:24px 0;border-top:var(--rule)}
 @media(max-width:1000px) {
-  .landing .hero {gap:4%}
-  .landing .paper,.landing .preview-bar {padding:20px}
-  .landing .offer-ring div {width:68px}
+  .landing .sample {padding:32px 5%}
+  .landing .breakdown {font-size:13px}
 }
 @media(max-width:800px) {
   .landing .wrap {width:min(530px,90%)}
   .landing nav {display:none}
   .landing header {min-height:72px}
-  .landing .brand {font-size:17px;gap:8px}
+  .landing .brand {font-size:17px;gap:7px}
   .landing .brand img {width:29px}
-  .landing .login,.landing .action {padding:0 12px;font-size:14px}
+  .landing .login,.landing .action {padding:0 14px;font-size:14px}
   .landing .hero,.landing .steps,.landing #faq {grid-template-columns:1fr;gap:36px}
   .landing .hero,.landing .workflow,.landing #faq {padding:48px 0}
-  .landing h1 {font-size:clamp(38px,12vw,64px)}
-  .landing .hero p {font-size:17px;margin:16px 0 24px}
+  .landing h1 {font-size:clamp(38px,13.5vw,74px)}
+  .landing .hero > div p {font-size:17px;margin:16px 0 24px}
   .landing .actions {gap:24px}
   .landing .steps {margin-top:28px}
   .landing #faq {gap:12px}
 }
-@media(max-width:380px) {
-  .landing .paper,.landing .preview-bar {padding:16px}
-  .landing .overdue,.landing .floor,.landing .total {font-size:12px}
+@media(max-width:400px) {
+  .landing .paper {--pad:14px}
+  .landing .breakdown,.landing .floor,.landing .invoice,.landing .limits {font-size:12px}
   .landing .brand,.landing .login,.landing footer a {font-size:14px}
-  .landing .actions {gap:16px}
+  .landing .actions {gap:14px}
+  .landing button.action {padding:0 6px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .landing .reel > span,.landing a,.landing button {transition:none}
 }

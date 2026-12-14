@@ -1,13 +1,30 @@
 import { useState } from 'react'
-import { ArrowRight, ArrowUpRight, CircleAlert, FileText, Mail, RotateCcw, ScanSearch, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CircleAlert, Barcode, Mail, RotateCcw, ScanSearch, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import './landing.css'
 
 const money = value => '₹' + value.toLocaleString('en-IN')
 const steps = [
   [ScanSearch, 'Find overdue invoices', 'Rank unpaid invoices using payment history, invoice age and the amount due.'],
-  [SlidersHorizontal, 'Compare 70 offers', 'Compare ten discounts across seven payment terms. See which offer meets your minimum and has the highest expected return.'],
+  [SlidersHorizontal, 'Compare 70 offers', 'See which discount and payment term give you the best expected return above your minimum.'],
   [Mail, 'Follow up and track', 'Review the offer, send a Razorpay link by email or SMS and track payment in the dashboard.'],
 ]
+
+function RollingAmount({ value }) {
+  return (
+    <h2 className="amount" aria-live="polite" aria-atomic="true">
+      <span className="sr-only">{money(value)}</span>
+      <span aria-hidden="true" className="digits">
+        {Array.from(money(value), (char, i) => /[0-9]/.test(char) ? (
+          <span className="reel" key={i}>
+            <span style={{transform: 'translateY(-' + Number(char) * 10 + '%)'}}>
+              {'0123456789'.split('').map(n => <span key={n}>{n}</span>)}
+            </span>
+          </span>
+        ) : char)}
+      </span>
+    </h2>
+  )
+}
 
 function OfferDemo() {
   const [discount, setDiscount] = useState(10)
@@ -19,25 +36,17 @@ function OfferDemo() {
   const limit = Math.round((amount - floor) / amount * 100)
   return (
     <section id="demo" className="sample" aria-label="Interactive invoice demo">
-      <div className="preview-bar line">
-        <span>Settlement preview</span>
-        <span>Sample data</span>
-      </div>
       <div className="paper">
         <div className="receipt">
           <div className="line">
-            <span className="invoice"><FileText size={16}/> INV-1042</span>
-            <span className="overdue">32 days overdue</span>
+            <span className="invoice">Sample invoice · INV-1042</span>
+            <Barcode size={36} strokeWidth={1.4} aria-hidden="true"/>
           </div>
-          <div className="line total">
-            <div>
-              <span>Invoice amount {money(amount)}</span>
-              <h2>{money(offer)}</h2>
-              <strong>Proposed payment</strong>
-            </div>
-            <div className="offer-ring" style={{'--share': (100 - discount) + '%'}}>
-              <div><b>{100 - discount}%</b>retained</div>
-            </div>
+          <p>Proposed payment</p>
+          <RollingAmount value={offer}/>
+          <div className="line breakdown">
+            <span>Original invoice <strong>{money(amount)}</strong></span>
+            <span>{100 - discount}% retained</span>
           </div>
         </div>
         <div className="controls">
@@ -52,8 +61,9 @@ function OfferDemo() {
             </>
           ) : (
             <>
-              <div className="line"><label htmlFor="discount">Discount</label><b>{discount}%</b></div>
+              <div className="line"><label htmlFor="discount">Settlement discount</label><b>{discount}%</b></div>
               <input id="discount" type="range" min="5" max="50" step="5" value={discount}
+                style={{'--fill': ((discount - 5) / 45 * 100) + '%'}}
                 aria-valuetext={discount + '% discount'} onChange={e => setDiscount(Number(e.target.value))}/>
               <div className="line limits">
                 <span>5%</span>
@@ -86,10 +96,10 @@ export default function Landing() {
       <main>
         <section className="hero wrap">
           <div>
-            <h1>Turn overdue invoices into <em>paid invoices.</em></h1>
-            <p>Prioritize overdue invoices, compare settlement offers and follow up with a Razorpay payment link.</p>
+            <h1>Turn overdue<br/>invoices into<br/><em>paid invoices.</em></h1>
+            <p>Find the invoices most likely to be paid, compare offers and send a Razorpay payment link.</p>
             <div className="actions">
-              <a className="action" href="#demo" onClick={() => document.getElementById('discount')?.focus()}>Try the demo <ArrowRight size={16}/></a>
+              <a className="action" href="#demo" onClick={() => document.querySelector('#demo input, #demo button')?.focus({ preventScroll: true })}>Try the demo <ArrowRight size={16}/></a>
               <a href="#workflow">How it works</a>
             </div>
           </div>
@@ -100,7 +110,7 @@ export default function Landing() {
             <h2>How it works</h2>
             <div className="steps">{steps.map(([Icon, title, description], i) =>
               <article key={title}>
-                <div className="line"><Icon size={16}/><span>Step {i+1}</span></div>
+                <div className="line"><Icon size={16}/><span>0{i+1}</span></div>
                 <h3>{title}</h3><p>{description}</p>
               </article>
             )}</div>
