@@ -70,7 +70,7 @@ export default function App() {
         {/* TOP HEADER NAVIGATION */}
         <header className={`pb-5 border-b border-neu flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-neumorphic`}>
           <div className="flex items-center gap-4">
-            <a href="/" aria-label="Revenue Rescue home"><img src="/favicon.svg" width="44" alt=""/></a>
+            <a href="/" aria-label="Revenue Rescue home"><img src="/favicon.svg?v=2" width="44" alt=""/></a>
             <div>
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-xl font-semibold font-display text-neu-primary tracking-tight">
