@@ -19,14 +19,30 @@ jobs:
           set -euo pipefail
           body=$(mktemp)
           trap 'rm -f "$body"' EXIT
-          for path in healthz health; do
-            code=$(curl -sS --connect-timeout 10 --max-time 120 --retry 1 --retry-delay 5 \
-              -H 'Cache-Control: no-cache' -o "$body" -w '%{http_code}' "$SERVICE/$path")
-            echo "GET /$path returned HTTP $code"
-            if [[ "$path" == healthz && "$code" == 404 ]]; then
-              echo "::warning::Legacy deployment detected. Deploy main on Render for /healthz."
-              continue
+          path=healthz
+          deadline=$((SECONDS + 240))
+          while (( SECONDS < deadline )); do
+            remaining=$((deadline - SECONDS))
+            (( remaining > 0 )) || break
+            if ! code=$(curl -sS --connect-timeout 10 --max-time "$((remaining < 30 ? remaining : 30))" \
+              -H 'Cache-Control: no-cache' -o "$body" -w '%{http_code}' "$SERVICE/$path"); then
+              code=000
             fi
-            [[ "$code" == 200 ]] && jq -se 'length == 1 and .[0].status == "ok"' "$body" >/dev/null || exit 1
-            break
+            echo "GET /$path returned HTTP $code after ${SECONDS}s"
+            case "$code" in
+              200)
+                jq -se 'length == 1 and .[0].status == "ok"' "$body" >/dev/null || exit 1
+                exit 0 ;;
+              404)
+                [[ "$path" == healthz ]] || exit 1
+                echo "::warning::Legacy deployment detected. Deploy main on Render for /healthz."
+                path=health
+                continue ;;
+              000|408|429|500|502|503|504) ;;
+              *) exit 1 ;;
+            esac
+            (( SECONDS + 15 < deadline )) || break
+            sleep 15
           done
+          echo "::error::Render did not become ready within the four-minute retry window."
+          exit 1

@@ -95,4 +95,4 @@ For frontend development, run `npm run dev` in `frontend` with the API on port 8
 
 ## Deploy to Render
 
-Follow the [deployment guide](DEPLOYMENT.md) to publish the `updateLLM` branch, connect PostgreSQL and DNS, verify HTTPS and configure the optional ten-minute health check. Pushing this branch alone does not activate the Worker.
+Follow the [deployment guide](DEPLOYMENT.md) to publish the `main` branch, connect PostgreSQL and DNS, verify HTTPS and configure the optional ten-minute health check. Pushing this branch alone does not activate the Worker.

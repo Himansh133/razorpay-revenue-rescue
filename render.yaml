@@ -4,8 +4,8 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: updateLLM
-    autoDeployTrigger: "off"
+    branch: main
+    autoDeployTrigger: commit
     buildCommand: pip install -r requirements.txt && cd frontend && npm ci && npm run build
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
