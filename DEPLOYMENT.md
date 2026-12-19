@@ -69,9 +69,9 @@ done
 
 ## 5. Run the ten-minute health check
 
-[GitHub Actions](https://github.com/Himansh133/razorpay-revenue-rescue/actions/workflows/render-health.yml) is scheduled to check Render directly every ten minutes at minutes 03, 13, 23, 33, 43 and 53 UTC. The workflow runs from main without secrets. Use **Run workflow** for a manual check or **Disable workflow** to stop it. Leave the alternative Cloudflare Worker disabled to avoid duplicate requests.
+[GitHub Actions](https://github.com/Himansh133/razorpay-revenue-rescue/actions/workflows/render-health.yml) is scheduled to check Render through https://revenue.himansh.tech/healthz every ten minutes at minutes 03, 13, 23, 33, 43 and 53 UTC. The workflow runs from main without secrets. Use **Run workflow** for a manual check or **Disable workflow** to stop it. Leave the alternative Cloudflare Worker disabled to avoid duplicate requests.
 
-The check expects HTTP 200 and JSON status `ok` from `/healthz`. Transient errors trigger retries with 15-second pauses for up to four minutes. Only a 404 triggers a fallback to the older public `/health` endpoint. A successful check confirms the process answered. Verify dashboard authentication and data separately.
+The check expects HTTP 200 and JSON status `ok` from `/healthz`. Vercel proxies this route to Render. Within a four-minute window, the check waits 60 seconds after HTTP 429 and 15 seconds after other transient errors. A missing route fails the check. A successful check confirms the process answered. Verify dashboard authentication and data separately.
 
 [GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) can be delayed or dropped. Public repositories can have schedules disabled after 60 days of inactivity. [Render Free](https://render.com/docs/free) spins down after 15 minutes without traffic.
 
