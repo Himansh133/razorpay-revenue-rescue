@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, CircleAlert, Barcode, Mail, RotateCcw, ScanSearch, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import walkthrough from '../assets/revenue-rescue.mp4'
+import poster from '../assets/revenue-rescue.webp'
 import './landing.css'
 
 const money = value => '₹' + value.toLocaleString('en-IN')
@@ -104,6 +106,18 @@ export default function Landing() {
             </div>
           </div>
           <OfferDemo/>
+        </section>
+        <section className="walkthrough wrap" aria-labelledby="walkthrough-title">
+          <h2 id="walkthrough-title">See the dashboard in action</h2>
+          <video
+            aria-labelledby="walkthrough-title"
+            controls muted playsInline preload="none"
+            width="1920" height="1080"
+            poster={poster}
+            src={walkthrough}
+          >
+            <a href={walkthrough}>Watch the silent walkthrough (56 seconds)</a>
+          </video>
         </section>
         <section className="workflow" id="workflow">
           <div className="wrap">
