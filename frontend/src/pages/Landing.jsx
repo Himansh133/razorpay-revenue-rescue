@@ -89,7 +89,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <header className="wrap line">
-        <a className="brand" href="/"><img src="/favicon.svg?v=2" alt="" width="36"/>Revenue Rescue</a>
+        <a className="brand" href="/"><img src="/favicon.svg?v=3" alt="" width="36"/>Revenue Rescue</a>
         <nav><a href="#demo">Demo</a><a href="#workflow">How it works</a><a href="#faq">FAQ</a></nav>
         <a className="login" href="/dashboard">Dashboard <ArrowUpRight size={16}/></a>
       </header>
@@ -125,7 +125,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <footer className="wrap line"><a className="brand" href="/"><img src="/favicon.svg?v=2" alt="" width="30"/>Revenue Rescue</a>
+      <footer className="wrap line"><a className="brand" href="/"><img src="/favicon.svg?v=3" alt="" width="30"/>Revenue Rescue</a>
         <a href="#demo">Try the demo <ArrowUpRight size={16}/></a>
       </footer>
     </div>
